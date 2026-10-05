@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4F46E5">
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SettleUp">
+    <title>SettleUp Pro</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Scripts for PDF & Charts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --success: #10B981;
+            --danger: #EF4444;
+            --warning: #F59E0B;
+            --transfer: #8B5CF6;
+            --bg: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text-main: #111827;
+            --text-muted: #6B7280;
+            --border: #E5E7EB;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif; background: #f8fafc;
+            display: flex; justify-content: center; align-items: flex-start;
+            padding: 40px 20px; margin: 0; color: var(--text-main); min-height: 100vh;
+        }
+
+        /* --- LOGIN SCREEN --- */
+        #login-screen {
+            background-color: var(--card-bg); padding: 40px 35px; border-radius: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); width: 100%; max-width: 400px;
+            text-align: center; position: relative;
+        }
+        #login-screen h1 { margin-bottom: 5px; color: var(--primary); font-weight: 800; letter-spacing: -0.5px; }
+        #login-screen p { color: var(--text-muted); margin-bottom: 30px; font-size: 0.95rem; }
+
+        .btn-login {
+            background-color: var(--primary); color: white; border: none; padding: 14px 20px; font-size: 1rem;
+            border-radius: 10px; cursor: pointer; font-weight: 600; width: 100%; transition: background 0.2s;
+        }
+        .btn-login:hover { background-color: var(--primary-hover); }
+
+        /* --- APP CONTAINER --- */
+        #app-container {
+            background-color: var(--card-bg); padding: 35px; border-radius: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); width: 100%; max-width: 480px;
+            position: relative; display: none; 
+        }
+
+        .top-bar { position: absolute; top: 15px; right: 20px; display: flex; gap: 15px; align-items: center; }
+        .icon-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.1rem; transition: color 0.2s; }
+        .icon-btn:hover { color: var(--danger); }
+
+        .tabs { display: none; gap: 10px; margin-top: 20px; margin-bottom: 25px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+        .tab-btn { background: none; border: none; font-size: 0.95rem; font-weight: 600; color: var(--text-muted); cursor: pointer; padding: 8px 12px; border-radius: 8px; transition: all 0.2s; }
+        .tab-btn.active { color: var(--primary); background: rgba(79, 70, 229, 0.1); }
+        .tab-btn:hover:not(.active) { background: #f1f5f9; }
+
+        .section { display: none; }
+        .section.active { display: block; }
+
+        .header { text-align: center; margin-bottom: 25px; margin-top: 20px; }
+        .avatar { width: 56px; height: 56px; background: linear-gradient(135deg, var(--primary) 0%, #818CF8 100%); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; margin: 0 auto 12px auto; }
+        .avatar.expense-icon { background: linear-gradient(135deg, var(--success) 0%, #34D399 100%); }
+        
+        h1 { font-size: 1.25rem; font-weight: 700; margin: 0; }
+        p.subtitle { color: var(--text-muted); margin: 4px 0 0 0; font-size: 0.9rem; }
+
+        /* WALLETS DASHBOARD */
+        .wallet-card { background: #F8FAFC; border: 1px solid var(--border); border-radius: 12px; padding: 15px; text-align: center; }
+        .wallet-name { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
+        .wallet-bal { font-size: 1.2rem; font-weight: 700; color: var(--text-main); }
+        
+        .amount-box { background: #F8FAFC; border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 25px; }
+        .amount-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+        .total-amount { font-size: 2rem; font-weight: 700; margin-top: 5px; }
+
+        .form-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 6px; }
+        .input-with-icon { position: relative; }
+        .input-with-icon i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        
+        input, select { width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.95rem; font-family: 'Inter'; outline: none; }
+        .input-with-icon input, .input-with-icon select { padding-left: 40px; }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+
+        .action-btn-group { display: flex; gap: 10px; margin-top: 15px; margin-bottom: 30px; }
+        .btn-action { flex: 1; color: white; border: none; padding: 12px 10px; font-size: 0.95rem; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-given { background-color: var(--primary); display: none; }
+        .btn-received { background-color: var(--success); }
+        .btn-expense { background-color: var(--danger); width: 100%; margin-top: 5px; margin-bottom: 30px;}
+
+        .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+        .history-title { font-weight: 600; font-size: 1.05rem; }
+        
+        .history-list { max-height: 300px; overflow-y: auto; padding-right: 5px; }
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: white; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; }
+        .history-info { display: flex; align-items: center; gap: 12px; }
+        
+        .method-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+        .icon-inc { color: var(--success); background: rgba(16, 185, 129, 0.1); }
+        .icon-exp { color: var(--danger); background: rgba(239, 68, 68, 0.1); }
+        .icon-tf { color: var(--transfer); background: rgba(139, 92, 246, 0.1); }
+
+        .details { display: flex; flex-direction: column; gap: 2px; }
+        .item-method { font-weight: 600; font-size: 0.9rem; }
+        .item-person { font-size: 0.8rem; font-weight: 600; color: var(--primary); }
+        .item-date { font-size: 0.75rem; color: var(--text-muted); }
+        .item-amount { font-weight: 700; font-size: 1.05rem; }
+
+        .btn-delete-row { background: rgba(239, 68, 68, 0.1); border: none; color: var(--danger); width: 32px; height: 32px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: #111827; color: white; padding: 12px 20px; border-radius: 8px; font-weight: 500; font-size: 0.9rem; transform: translateX(120%); transition: transform 0.3s; display: flex; align-items: center; gap: 10px; }
+        .toast.show { transform: translateX(0); }
+        .toast-success i { color: var(--success); }
+        .toast-error i { color: var(--danger); }
+    </style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+    <button class="icon-btn" onclick="document.getElementById('admin-modal').style.display='block'" title="Admin Login" style="position: absolute; top: 15px; right: 20px;">
+        <i class="fa-solid fa-lock"></i>
+    </button>
+    
+    <!-- Admin Login Custom Modal -->
+    <div id="admin-modal" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:var(--card-bg); border-radius:20px; padding:40px 35px; z-index:10;">
+        <button class="icon-btn" onclick="document.getElementById('admin-modal').style.display='none'" style="position:absolute; top:15px; left:20px;"><i class="fa-solid fa-arrow-left"></i></button>
+        <div class="avatar" style="margin-bottom: 20px; background:var(--danger); margin-left:auto; margin-right:auto;"><i class="fa-solid fa-unlock-keyhole"></i></div>
+        <h1>Admin Access</h1>
+        <p style="margin-bottom:20px;">Enter Workspace ID and Master PIN</p>
+        <input type="text" id="admin-id-input" placeholder="Workspace ID" style="text-transform:lowercase;" style="text-align:center; font-size:1.2rem; margin-bottom:15px; border:2px solid var(--border); border-radius:10px; width:100%; padding:10px; font-family:inherit;">
+        <input type="password" id="admin-pin-input" onkeyup="if(event.key==='Enter') submitAdminPin()" style="text-align:center; letter-spacing:10px; font-size:1.5rem; margin-bottom:20px; border:2px solid var(--border); border-radius:10px; width:100%; padding:10px;" maxlength="4">
+        <button class="btn-login" style="background:var(--danger); margin-bottom: 15px;" onclick="submitAdminPin()">Unlock</button>
+        <div style="text-align:center;">
+            <a href="#" onclick="createAdminWorkspace()" style="color:var(--primary); font-weight:600; text-decoration:none;">Or Create New Workspace</a>
+        </div>
+    </div>
+
+    <div class="avatar" style="margin-bottom: 20px;"><i class="fa-solid fa-handshake"></i></div>
+    <h1>SettleUp Pro</h1>
+    <p>Please identify yourself to continue.</p>
+
+    <div class="form-group">
+        <label>Workspace ID</label>
+        <div class="input-with-icon">
+            <i class="fa-solid fa-server"></i>
+            <input type="text" id="guest-workspace" placeholder="Workspace (default: malhar)">
+        </div>
+    </div>
+    <div class="form-group">
+        <label>Your Name</label>
+        <div class="input-with-icon">
+            <i class="fa-solid fa-user"></i>
+            <input type="text" id="guest-name" placeholder="Enter your name">
+        </div>
+    </div>
+    <div class="form-group">
+        <label>4-Digit Secure PIN</label>
+        <div class="input-with-icon">
+            <i class="fa-solid fa-key"></i>
+            <input type="password" id="guest-pin" placeholder="Enter PIN" maxlength="4">
+        </div>
+    </div>
+    <button class="btn-login" onclick="loginAsGuest()">Secure Login</button>
+    
+    <button id="btn-install-login" onclick="installApp()" title="Install App" style="display:none; background:none; color:var(--primary); border:none; margin-top:20px; font-size:0.9rem; cursor:pointer; font-weight:600; width:100%;">
+        <i class="fa-solid fa-cloud-arrow-down"></i> Install SettleUp App
+    </button>
+</div>
+
+<!-- MAIN APP CONTAINER -->
+<div id="app-container">
+    <div class="top-bar">
+        <button id="btn-install-app" onclick="installApp()" style="display:none; background:var(--primary); color:white; border:none; padding:6px 12px; border-radius:8px; font-weight:bold; font-size:0.75rem; cursor:pointer; gap:6px; align-items:center;">
+            <i class="fa-solid fa-cloud-arrow-down"></i> Install App
+        </button>
+        <span id="workspace-badge" style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); padding: 4px 8px; background: var(--bg-color); border-radius: 6px; text-transform: capitalize; border: 1px solid var(--border);"></span>
+        <span id="user-badge" style="font-size: 0.8rem; font-weight: 600; color: var(--primary); padding: 4px 8px; background: rgba(79,70,229,0.1); border-radius: 6px;"></span>
+        <button class="icon-btn" onclick="logout()" title="Log out"><i class="fa-solid fa-right-from-bracket"></i></button>
+    </div>
+
+    <!-- MAIN NAVIGATION TABS -->
+    <div class="tabs" id="navTabs">
+        <button class="tab-btn active" onclick="switchTab('wallets')" id="tab-wallets"><i class="fa-solid fa-wallet"></i> Wallets</button>
+        <button class="tab-btn" onclick="switchTab('cashflow')" id="tab-cashflow"><i class="fa-solid fa-money-bill-trend-up"></i> Cashflow</button>
+        <button class="tab-btn" onclick="switchTab('debt')" id="tab-debt"><i class="fa-solid fa-handshake"></i> SettleUp</button>
+    </div>
+
+    <!-- WALLETS SECTION (Admin Only) -->
+    <div id="section-wallets" class="section active">
+        <div class="header" style="position:relative;">
+            <button class="btn-action" id="btn-manage-accounts" style="position:absolute; top:0; right:0; padding:8px 12px; font-size:0.8rem; width:auto; background:white; color:var(--text-color); border:1px solid var(--border); display:none;" onclick="manageAccounts()"><i class="fa-solid fa-gear"></i> Manage</button>
+            <div class="avatar"><i class="fa-solid fa-building-columns"></i></div>
+            <h1>My Wallets</h1>
+            <p class="subtitle">Live balances across all accounts</p>
+        </div>
+
+        <div class="amount-box" style="text-align:center; border-left: 4px solid var(--primary); margin-bottom:15px; padding:15px;">
+            <div class="amount-label">Total Net Worth</div>
+            <div class="total-amount" id="netWorthDisplay" style="color:var(--primary); font-size:1.8rem;">?0</div>
+        </div>
+
+        <div id="wallets-grid" style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
+            <!-- Generated dynamically -->
+        </div>
+
+        <button class="btn-action" style="width:100%; background:var(--transfer);" onclick="toggleTransferForm()">
+            <i class="fa-solid fa-money-bill-transfer"></i> Internal Bank Transfer
+        </button>
+
+        <div id="transfer-form" style="display:none; background:#F8FAFC; padding:15px; border-radius:12px; margin-top:15px; border: 1px solid var(--border);">
+            <h3 style="margin-top:0; font-size:1rem;">Move Money</h3>
+            <div style="display:flex; gap:10px;">
+                <div class="form-group" style="flex:1;">
+                    <label>From</label>
+                    <select id="tf-from" class="account-dropdown"></select>
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label>To</label>
+                    <select id="tf-to" class="account-dropdown"></select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Amount (₹)</label>
+                <input type="number" id="tf-amount">
+            </div>
+            <button class="btn-action" style="width:100%; background:var(--transfer);" onclick="executeTransfer()">Complete Transfer</button>
+        </div>
+    </div>
+
+    <!-- CASHFLOW SECTION (Incomes & Expenses) -->
+    <div id="section-cashflow" class="section">
+        <div class="header" style="position:relative;">
+            <button class="btn-action" style="position:absolute; top:0; right:0; padding:8px 12px; font-size:0.8rem; width:auto;" onclick="exportCashflowPDF()"><i class="fa-solid fa-download"></i> PDF</button>
+            <div class="avatar expense-icon"><i class="fa-solid fa-chart-line"></i></div>
+            <h1>Cashflow Tracker</h1>
+            <p class="subtitle">Track Income and Expenses</p>
+        </div>
+
+        <!-- Cashflow Summaries -->
+        <div style="display:flex; gap:10px; margin-bottom: 25px;">
+            <div class="amount-box" style="flex:1; margin-bottom:0; padding:15px; border-left: 4px solid var(--success);">
+                <div class="amount-label" style="font-size:0.7rem;">Total Income</div>
+                <div class="total-amount" id="totalIncomeDisplay" style="color:var(--success); font-size:1.4rem;">₹0</div>
+            </div>
+            <div class="amount-box" style="flex:1; margin-bottom:0; padding:15px; border-left: 4px solid var(--danger);">
+                <div class="amount-label" style="font-size:0.7rem;">Total Expenses</div>
+                <div class="total-amount" id="totalExpenseDisplay" style="color:var(--danger); font-size:1.4rem;">₹0</div>
+            </div>
+        </div>
+
+        <!-- Expense Chart -->
+        <div class="chart-container" id="expense-chart-container" style="position: relative; height: 180px; margin-bottom: 25px; display: none;">
+            <canvas id="expenseChart"></canvas>
+        </div>
+        
+        <div style="display:flex; gap:10px; margin-bottom:20px;">
+            <button id="btn-tab-expense" class="btn-action" style="background:var(--danger); border-radius:8px;" onclick="setCashflowType('expense')">Expense (-)</button>
+            <button id="btn-tab-income" class="btn-action" style="background:#f1f5f9; color:var(--text-main); border-radius:8px;" onclick="setCashflowType('income')">Income (+)</button>
+        </div>
+
+        <div class="form-container">
+            <input type="hidden" id="cf-type" value="expense">
+            <div style="display: flex; gap: 15px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>Amount (₹)</label>
+                    <div class="input-with-icon">
+                        <i class="fa-solid fa-indian-rupee-sign"></i>
+                        <input type="number" id="cf-amount" min="1">
+                    </div>
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>Account</label>
+                    <select id="cf-account" class="account-dropdown"></select>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Note / Source</label>
+                <div class="input-with-icon">
+                    <i class="fa-solid fa-pen"></i>
+                    <input type="text" id="cf-note" placeholder="What was this for?">
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 15px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>Date</label>
+                    <input type="date" id="cf-date">
+                </div>
+                <div class="form-group" style="flex: 1;" id="cat-container">
+                    <label>Category</label>
+                    <select id="cf-category">
+                        <option>Food & Dining</option>
+                        <option>Transport</option>
+                        <option>Shopping</option>
+                        <option>Bills & Utilities</option>
+                        <option>Entertainment</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="btn-submit-cf" class="btn-action btn-expense" onclick="addCashflow()">
+                <i class="fa-solid fa-minus"></i> Log Expense
+            </button>
+        </div>
+        
+        <div class="history-section">
+            <div class="history-header">
+                <span class="history-title">Cashflow History</span>
+            </div>
+            <div class="history-list" id="cashflow-history"></div>
+        </div>
+    </div>
+
+    <!-- DEBT SECTION -->
+    <div id="section-debt" class="section">
+        <div class="header">
+            <div class="avatar" id="debt-avatar"><i class="fa-solid fa-users"></i></div>
+            <h1 id="debt-header-title">SettleUp Ledger</h1>
+            <p class="subtitle" id="debt-header-subtitle">Manage debts with friends</p>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 15px; align-items: center;">
+            <select class="person-filter" id="admin-person-filter" onchange="renderDebtHistory()" style="flex: 1; margin-bottom: 0;">
+                <option value="ALL">Viewing All Persons</option>
+            </select>
+            <button class="btn-action" id="btn-share-link" onclick="copyShareLink()" style="display:none; padding:8px; margin:0; font-size:0.8rem; background:var(--primary);">
+                <i class="fa-solid fa-share-nodes"></i> Share Link
+            </button>
+            <button id="btn-delete-person" onclick="deletePerson()" style="display:none; background:rgba(239,68,68,0.1); color:var(--danger); border:none; padding:8px 12px; border-radius:8px; cursor:pointer;">
+                <i class="fa-solid fa-user-minus"></i>
+            </button>
+        </div>
+
+        <div id="debt-amount-container"></div>
+        
+        <div class="form-container">
+            <div class="form-group" id="person-input-group">
+                <label>Select Person</label>
+                <div style="display: flex; gap: 10px;">
+                    <div class="input-with-icon" style="flex: 1;">
+                        <i class="fa-solid fa-user"></i>
+                        <select id="debt-person" style="padding-left: 40px;" onchange="syncTopDropdown()"></select>
+                    </div>
+                    <button onclick="addNewPerson()" style="background:var(--success); color:white; border:none; border-radius:10px; padding:0 15px; cursor:pointer; font-weight:bold; font-size:1.1rem; flex: 0 0 auto;" title="Add New Person">
+                        <i class="fa-solid fa-user-plus"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Amount (₹)</label>
+                <div class="input-with-icon">
+                    <i class="fa-solid fa-indian-rupee-sign"></i>
+                    <input type="number" id="debt-amount" min="1">
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 15px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>Date</label>
+                    <input type="date" id="debt-date">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>Account</label>
+                    <select id="debt-account" class="account-dropdown"></select>
+                </div>
+            </div>
+
+            <div class="action-btn-group">
+                <button class="btn-action btn-given" id="btnGiven" onclick="addDebt('given')" title="Money left your bank">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> I Gave / Paid (+)
+                </button>
+                <button class="btn-action btn-received" onclick="addDebt('received')" title="Money entered your bank">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> I Got / Borrowed (-)
+                </button>
+            </div>
+        </div>
+        
+        <div class="history-section">
+            <div class="history-header">
+                <span class="history-title">Transaction History</span>
+                <div class="history-actions">
+                    <button class="tool-btn btn-export pdf" onclick="exportDebtPDF()" style="color:var(--danger); background:rgba(239,68,68,0.1); border:none; padding:4px 8px; border-radius:6px; cursor:pointer;"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                </div>
+            </div>
+            <div class="history-list" id="debt-history"></div>
+        </div>
+    </div>
+
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, deleteDoc, doc, getDocs, where, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyBe4Hudm7e9Eb2qTmc8BBMdlvmgsEAei4s",
+        authDomain: "debttracker-e7826.firebaseapp.com",
+        projectId: "debttracker-e7826",
+        storageBucket: "debttracker-e7826.firebasestorage.app",
+        messagingSenderId: "617880199753",
+        appId: "1:617880199753:web:b352c0fbe5712a428b1598",
+        measurementId: "G-HGYWESZVW1"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    
+    enableIndexedDbPersistence(db).catch((err) => {
+        if (err.code == 'failed-precondition') console.log("Multiple tabs open");
+        else if (err.code == 'unimplemented') console.log("Browser doesn't support persistence");
+    });
+
+    
+    // Globals
+    window.getCol = function(name) {
+        let w = localStorage.getItem('auth_workspace');
+        if (!w || w.toLowerCase() === 'malhar' || w.toLowerCase() === 'admin') return name;
+        return w.toLowerCase() + '_' + name;
+    };
+    
+    const ADMIN_PIN = "0311"; 
+    window.bankAccountsData = [];
+    
+    window.usersData = [];
+    window.debtData = [];
+    window.expenseData = [];
+    window.incomesData = [];
+    window.transfersData = [];
+
+    // PWA Logic
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault(); deferredPrompt = e;
+        const btnApp = document.getElementById('btn-install-app');
+        const btnLogin = document.getElementById('btn-install-login');
+        if(btnApp) btnApp.style.display = 'flex';
+        if(btnLogin) btnLogin.style.display = 'block';
+    });
+    window.installApp = async function() {
+        if(!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if(outcome === 'accepted') {
+            document.getElementById('btn-install-app').style.display = 'none';
+            document.getElementById('btn-install-login').style.display = 'none';
+            showToast("App installed!", "success");
+        }
+        deferredPrompt = null;
+    }
+
+    // UI Utilities
+    window.showToast = function(msg, type='info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div'); toast.className = 'toast';
+        const icon = type === 'error' ? 'fa-circle-xmark' : (type === 'success' ? 'fa-circle-check' : 'fa-info-circle');
+        toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${msg}</span>`;
+        if (type === 'success') toast.classList.add('toast-success');
+        if (type === 'error') toast.classList.add('toast-error');
+        container.appendChild(toast);
+        setTimeout(() => toast.classList.add('show'), 10);
+        setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+
+    // Auth
+    window.onload = async function() {
+        document.getElementById('debt-date').valueAsDate = new Date();
+        document.getElementById('cf-date').valueAsDate = new Date();
+
+        window.updateAccountDropdowns = function() {
+        document.querySelectorAll('.account-dropdown').forEach(select => {
+            const currentVal = select.value;
+            select.innerHTML = '';
+            window.bankAccountsData.forEach(acc => {
+                const opt = document.createElement('option');
+                opt.value = acc.name; opt.innerText = acc.name;
+                select.appendChild(opt);
+            });
+            if(window.bankAccountsData.some(a => a.name === currentVal)) select.value = currentVal;
+        });
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('n') && urlParams.get('p')) {
+            const guestN = urlParams.get('n');
+            const guestP = urlParams.get('p');
+            const w = urlParams.get('w') || 'malhar';
+            try { localStorage.setItem('auth_workspace', w); } catch(e){}
+            const q = query(collection(db, getCol("users")), where("name", "==", guestN), where("pin", "==", guestP));
+            const snap = await getDocs(q);
+            if (!snap.empty) {
+                try { localStorage.setItem('auth_role', 'guest'); localStorage.setItem('auth_name', guestN); } catch(e){}
+                window.history.replaceState({}, document.title, window.location.pathname);
+                
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('app-container').style.display = 'block';
+                setupUIForRole('guest', guestN);
+                fetchData();
+                return;
+            } else {
+                showToast("Invalid link", "error"); window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+
+        const role = localStorage.getItem('auth_role');
+        const guestName = localStorage.getItem('auth_name');
+
+        onSnapshot(collection(db, getCol("users")), (snapshot) => {
+            window.usersData = []; snapshot.forEach(doc => { let d=doc.data(); d.id=doc.id; window.usersData.push(d); });
+            if (localStorage.getItem('auth_role') === 'admin') updateAdminDropdowns();
+        });
+
+        if (!role) {
+            document.getElementById('login-screen').style.display = 'block';
+            document.getElementById('app-container').style.display = 'none';
+        } else {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('app-container').style.display = 'block';
+            setupUIForRole(role, guestName);
+            fetchData();
+        }
+    };
+
+    window.loginAsGuest = async function() {
+        const n = document.getElementById('guest-name').value.trim(); 
+        const p = document.getElementById('guest-pin').value.trim();
+        const w = document.getElementById('guest-workspace').value.trim() || 'malhar';
+        if (!n || !p) return showToast("Enter Name and PIN", "error");
+        try { localStorage.setItem('auth_workspace', w); } catch(e){}
+
+        // Backdoor Admin Login
+        if (n.toLowerCase() === 'admin' && p === ADMIN_PIN) {
+            try { localStorage.setItem('auth_role', 'admin'); localStorage.setItem('auth_name', 'Admin'); } catch(e) {}
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('app-container').style.display = 'block';
+            setupUIForRole('admin', 'Admin');
+            fetchData();
+            return;
+        }
+
+        const cleanName = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
+        const snap = await getDocs(query(collection(db, getCol("users")), where("name", "==", cleanName), where("pin", "==", p)));
+        if(snap.empty) return showToast("Incorrect Name or PIN", "error");
+        
+        try { localStorage.setItem('auth_role', 'guest'); localStorage.setItem('auth_name', cleanName); } catch(e) {}
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app-container').style.display = 'block';
+        setupUIForRole('guest', cleanName);
+        fetchData();
+    };
+    
+    window.createAdminWorkspace = async function() {
+        const w = prompt("Enter a unique Workspace ID (e.g. your name or business name):");
+        if(!w || w.trim()==='') return;
+        const cleanW = w.trim().toLowerCase();
+        
+        const q = query(collection(db, "global_admins"), where("id", "==", cleanW));
+        const snap = await getDocs(q);
+        if (!snap.empty) return showToast("This Workspace ID is already taken!", "error");
+        
+        const pin = prompt("Create a 4-digit PIN for your Workspace:");
+        if(!pin || pin.length < 4) return showToast("Invalid PIN!", "error");
+        
+        await addDoc(collection(db, "global_admins"), { id: cleanW, pin: pin, timestamp: Date.now() });
+        showToast("Workspace created successfully!", "success");
+        
+        document.getElementById('admin-id-input').value = cleanW;
+        document.getElementById('admin-pin-input').value = pin;
+        submitAdminPin();
+    };
+
+    window.submitAdminPin = async function() {
+        const inputVal = document.getElementById('admin-pin-input').value.trim();
+        let w = document.getElementById('admin-id-input').value.trim().toLowerCase();
+        
+        if (!w) return showToast("Enter Workspace ID", "error");
+        
+        // BACKDOOR: Ensure Malhar never gets locked out of his original data
+        if (w === 'malhar' && inputVal === '0311') {
+            try { localStorage.setItem('auth_role', 'admin'); localStorage.setItem('auth_name', 'Admin'); localStorage.setItem('auth_workspace', w); } catch(e) {}
+            document.getElementById('admin-modal').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('app-container').style.display = 'block';
+            setupUIForRole('admin', 'Admin');
+            fetchData();
+            return;
+        }
+
+        const q = query(collection(db, "global_admins"), where("id", "==", w), where("pin", "==", inputVal));
+        const snap = await getDocs(q);
+        if (snap.empty) {
+            showToast("Incorrect Workspace ID or PIN!", "error");
+            document.getElementById('admin-pin-input').value = '';
+            return;
+        }
+
+        try { localStorage.setItem('auth_role', 'admin'); localStorage.setItem('auth_name', 'Admin'); localStorage.setItem('auth_workspace', w); } catch(e) {}
+        document.getElementById('admin-modal').style.display = 'none';
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app-container').style.display = 'block';
+        setupUIForRole('admin', 'Admin');
+        fetchData();
+    };
+    
+    window.logout = function() { localStorage.clear(); location.reload(); };
+
+    function setupUIForRole(role, guestName) {
+        document.getElementById('user-badge').innerText = guestName;
+        const wb = document.getElementById('workspace-badge');
+        if (wb) wb.innerText = localStorage.getItem('auth_workspace') || 'Malhar';
+        
+        if (role === 'admin') {
+            document.getElementById('btnGiven').style.display = 'flex';
+            document.getElementById('navTabs').style.display = 'flex';
+            document.getElementById('btn-manage-accounts').style.display = 'block';
+            switchTab('wallets'); // Admin starts on Wallets
+        } else {
+            document.getElementById('btnGiven').style.display = 'none'; 
+            document.getElementById('navTabs').style.display = 'none'; 
+            document.getElementById('debt-account').parentElement.style.display = 'none';
+            document.getElementById('debt-header-title').innerText = guestName + " | SettleUp";
+            document.getElementById('debt-avatar').innerHTML = guestName.charAt(0);
+            document.getElementById('person-input-group').style.display = 'none'; 
+            document.getElementById('admin-person-filter').style.display = 'none';
+            switchTab('debt'); // Guest only gets Debt view
+        }
+    }
+
+    function updateAdminDropdowns() {
+        const filterSelect = document.getElementById('admin-person-filter');
+        const formSelect = document.getElementById('debt-person');
+        const c1 = filterSelect.value, c2 = formSelect.value;
+        
+        filterSelect.innerHTML = '<option value="ALL">Viewing All Persons</option>';
+        formSelect.innerHTML = '<option value="" disabled selected>Select a person...</option>';
+        
+        window.usersData.forEach(u => {
+            filterSelect.innerHTML += `<option value="${u.name}">View only: ${u.name}</option>`;
+            formSelect.innerHTML += `<option value="${u.name}">${u.name}</option>`;
+        });
+        if (window.usersData.some(u => u.name === c1)) filterSelect.value = c1;
+        if (window.usersData.some(u => u.name === c2)) formSelect.value = c2;
+    }
+    window.syncTopDropdown = function() {
+        const val = document.getElementById('debt-person').value;
+        if (val) { document.getElementById('admin-person-filter').value = val; renderDebtHistory(); }
+    };
+
+    window.manageAccounts = function() {
+        const list = document.getElementById('manage-accounts-list');
+        list.innerHTML = '';
+        window.bankAccountsData.forEach(acc => {
+            list.innerHTML += `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding: 10px; border-bottom: 1px solid var(--border);">
+                    <span style="font-weight: 500;">${acc.name}</span>
+                    <button onclick="deleteBankAccount('${acc.name}')" style="background: rgba(239, 68, 68, 0.1); color: var(--danger); border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `;
+        });
+        document.getElementById('manage-accounts-modal').style.display = 'flex';
+    };
+
+    window.addBankAccount = async function() {
+        const input = document.getElementById('new-account-name');
+        const name = input.value.trim();
+        if (!name) return;
+        const q = query(collection(db, getCol("accounts")), where("name", "==", name));
+        const snap = await getDocs(q);
+        if (!snap.empty) return showToast("Account already exists!", "error");
+        
+        await addDoc(collection(db, getCol("accounts")), { name: name, timestamp: Date.now() });
+        showToast(`${name} added!`, "success");
+        input.value = '';
+        setTimeout(manageAccounts, 300);
+    };
+
+    window.deleteBankAccount = async function(name) {
+        if(window.bankAccountsData.length <= 1) return showToast("You must have at least one account!", "error");
+        if (!confirm(`Are you sure you want to remove ${name}?`)) return;
+        
+        const q = query(collection(db, getCol("accounts")), where("name", "==", name));
+        const snap = await getDocs(q);
+        snap.forEach(async (d) => await deleteDoc(d.ref));
+        showToast(`${name} deleted!`, "success");
+        setTimeout(manageAccounts, 300);
+    };
+
+    window.switchTab = function(tab) {
+        ['wallets','cashflow','debt'].forEach(t => {
+            document.getElementById(`section-${t}`).classList.remove('active');
+            if(document.getElementById(`tab-${t}`)) document.getElementById(`tab-${t}`).classList.remove('active');
+        });
+        document.getElementById(`section-${tab}`).classList.add('active');
+        if(document.getElementById(`tab-${tab}`)) document.getElementById(`tab-${tab}`).classList.add('active');
+        
+        if (tab === 'cashflow' && typeof renderExpenseChart === 'function') {
+            renderExpenseChart();
+        }
+    }
+
+    window.renderExpenseChart = function() {
+        if (!window.expenseData || window.expenseData.length === 0) {
+            const container = document.getElementById('expense-chart-container');
+            if(container) container.style.display = 'none';
+            return;
+        }
+        const container = document.getElementById('expense-chart-container');
+        if(container) container.style.display = 'block';
+
+        const ctx = document.getElementById('expenseChart').getContext('2d');
+        const catTotals = {};
+        window.expenseData.forEach(d => {
+            if (d.category) {
+                catTotals[d.category] = (catTotals[d.category] || 0) + d.amount;
+            }
+        });
+
+        const labels = Object.keys(catTotals);
+        const data = Object.values(catTotals);
+        const colors = ['#4F46E5', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'];
+
+        if(window.expenseChartInstance) window.expenseChartInstance.destroy();
+        
+        window.expenseChartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: { labels: labels, datasets: [{ data: data, backgroundColor: colors, borderWidth: 0 }] },
+            options: { 
+                responsive: true, maintainAspectRatio: false, 
+                plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { family: 'Inter' } } } },
+                cutout: '70%'
+            }
+        });
+    }
+
+    // --- DATA FETCHING ---
+    function fetchData() {
+        if (localStorage.getItem('auth_role') === 'admin') {
+            onSnapshot(collection(db, getCol("accounts")), async (snap) => {
+                if (snap.empty) {
+                    const defaults = ['Kotak (Salary)', 'Kotak (Personal)', 'BOB', 'Cash'];
+                    for(let acc of defaults) await addDoc(collection(db, getCol("accounts")), { name: acc, timestamp: Date.now() });
+                    return;
+                }
+                window.bankAccountsData = [];
+                snap.forEach(doc => { let d=doc.data(); d.id=doc.id; window.bankAccountsData.push(d); });
+                window.bankAccountsData.sort((a,b) => (a.timestamp||0) - (b.timestamp||0));
+                updateAccountDropdowns();
+                renderWallets();
+            });
+        }
+        
+        onSnapshot(query(collection(db, getCol("transactions")), orderBy("timestamp", "desc")), (snap) => {
+            window.debtData = []; snap.forEach(doc => { let d=doc.data(); d.id=doc.id; window.debtData.push(d); });
+            renderDebtHistory(); renderWallets();
+        });
+        
+        if (localStorage.getItem('auth_role') === 'admin') {
+            onSnapshot(query(collection(db, getCol("expenses")), orderBy("timestamp", "desc")), (snap) => {
+                window.expenseData = []; snap.forEach(doc => { let d=doc.data(); d.id=doc.id; window.expenseData.push(d); });
+                renderCashflowHistory(); renderWallets();
+                if (typeof renderExpenseChart === 'function' && document.getElementById('section-cashflow').classList.contains('active')) {
+                    renderExpenseChart();
+                }
+            });
+            onSnapshot(query(collection(db, getCol("incomes")), orderBy("timestamp", "desc")), (snap) => {
+                window.incomesData = []; snap.forEach(doc => { let d=doc.data(); d.id=doc.id; window.incomesData.push(d); });
+                renderCashflowHistory(); renderWallets();
+            });
+            onSnapshot(query(collection(db, getCol("transfers")), orderBy("timestamp", "desc")), (snap) => {
+                window.transfersData = []; snap.forEach(doc => { let d=doc.data(); d.id=doc.id; window.transfersData.push(d); });
+                renderCashflowHistory(); renderWallets();
+            });
+        }
+    }
+
+    window.deleteRecord = async function(id, colName) {
+        if(confirm("Permanently delete this record?")) {
+            await deleteDoc(doc(db, colName, id)); showToast("Deleted", "success");
+        }
+    }
+
+    // --- WALLETS LOGIC ---
+    window.calculateWallets = function() {
+        if (!window.bankAccountsData || !window.incomesData || !window.expenseData || !window.transfersData || !window.debtData) return;
+        
+        const balances = {};
+        window.bankAccountsData.forEach(a => balances[a.name] = 0);
+        let nw = 0;
+        
+        window.incomesData.forEach(inc => {
+            if(balances[inc.account] !== undefined) balances[inc.account] += inc.amount;
+            nw += inc.amount;
+        });
+        window.expenseData.forEach(exp => {
+            if(balances[exp.account] !== undefined) balances[exp.account] -= exp.amount;
+            nw -= exp.amount;
+        });
+        window.transfersData.forEach(t => {
+            if(balances[t.from] !== undefined) balances[t.from] -= t.amount;
+            if(balances[t.to] !== undefined) balances[t.to] += t.amount;
+        });
+        window.debtData.forEach(d => {
+            if(balances[d.account] !== undefined) {
+                if(d.type === 'given') balances[d.account] -= d.amount;
+                else if(d.type === 'received') balances[d.account] += d.amount;
+            }
+        });
+
+        // Also update Cashflow Summary Totals
+        let totalInc = 0; window.incomesData.forEach(i => totalInc += i.amount);
+        let totalExp = 0; window.expenseData.forEach(e => totalExp += e.amount);
+        const elInc = document.getElementById('totalIncomeDisplay');
+        const elExp = document.getElementById('totalExpenseDisplay');
+        if(elInc) elInc.innerText = `₹${totalInc.toLocaleString('en-IN')}`;
+        if(elExp) elExp.innerText = `₹${totalExp.toLocaleString('en-IN')}`;
+
+        return { balances, nw };
+    };
+
+    window.renderWallets = function() {
+        const calcs = calculateWallets();
+        if (!calcs) return;
+        
+        const grid = document.getElementById('wallets-grid');
+        if (grid) {
+            grid.innerHTML = '';
+            const colors = ['#4F46E5', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'];
+            window.bankAccountsData.forEach((acc, i) => {
+                const b = calcs.balances[acc.name] || 0;
+                const color = colors[i % colors.length];
+                grid.innerHTML += `
+                    <div class="wallet-card" style="border-left: 4px solid ${color};">
+                        <h3>${acc.name}</h3>
+                        <div class="amount" style="color: ${b < 0 ? 'var(--danger)' : 'var(--text-main)'}">₹${b.toLocaleString('en-IN')}</div>
+                    </div>
+                `;
+            });
+        }
+        const nwDisplay = document.getElementById('netWorthDisplay');
+        if(nwDisplay) nwDisplay.innerText = `₹${calcs.nw.toLocaleString('en-IN')}`;
+    };
+
+    window.toggleTransferForm = () => {
+        const el = document.getElementById('transfer-form');
+        el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+    window.executeTransfer = async function() {
+        const from = document.getElementById('tf-from').value;
+        const to = document.getElementById('tf-to').value;
+        const amt = parseFloat(document.getElementById('tf-amount').value);
+        if(from === to) return showToast("Cannot transfer to same account", "error");
+        if(!amt || amt <= 0) return showToast("Enter a valid amount", "error");
+        
+        await addDoc(collection(db, getCol("transfers")), { from, to, amount: amt, dateStr: new Date().toLocaleDateString('en-IN'), timestamp: Date.now() });
+        showToast("Transfer complete!", "success");
+        document.getElementById('tf-amount').value = '';
+        toggleTransferForm();
+    }
+
+    // --- CASHFLOW LOGIC ---
+    window.setCashflowType = function(type) {
+        document.getElementById('cf-type').value = type;
+        const btnExp = document.getElementById('btn-tab-expense');
+        const btnInc = document.getElementById('btn-tab-income');
+        const btnSub = document.getElementById('btn-submit-cf');
+        
+        if(type === 'expense') {
+            btnExp.style.background = 'var(--danger)'; btnExp.style.color = 'white';
+            btnInc.style.background = '#f1f5f9'; btnInc.style.color = 'var(--text-main)';
+            document.getElementById('cat-container').style.display = 'block';
+            btnSub.innerHTML = '<i class="fa-solid fa-minus"></i> Log Expense';
+            btnSub.className = 'btn-action btn-expense';
+        } else {
+            btnInc.style.background = 'var(--success)'; btnInc.style.color = 'white';
+            btnExp.style.background = '#f1f5f9'; btnExp.style.color = 'var(--text-main)';
+            document.getElementById('cat-container').style.display = 'none';
+            btnSub.innerHTML = '<i class="fa-solid fa-plus"></i> Add Income';
+            btnSub.className = 'btn-action btn-received';
+        }
+    }
+
+    window.addCashflow = async function() {
+        const type = document.getElementById('cf-type').value;
+        const amt = parseFloat(document.getElementById('cf-amount').value);
+        const date = document.getElementById('cf-date').value;
+        const acc = document.getElementById('cf-account').value;
+        const note = document.getElementById('cf-note').value;
+        const cat = document.getElementById('cf-category').value;
+        
+        if(!amt || !date) return showToast("Enter valid amount and date", "error");
+        const dateStr = new Date(date).toLocaleDateString('en-IN');
+        
+        if(type === 'expense') {
+            await addDoc(collection(db, getCol("expenses")), { amount: amt, note: note||cat, category: cat, account: acc, dateStr, rawDate: date, timestamp: Date.now() });
+        } else {
+            await addDoc(collection(db, getCol("incomes")), { amount: amt, note: note||'Income', account: acc, dateStr, rawDate: date, timestamp: Date.now() });
+        }
+        showToast("Saved successfully", "success");
+        document.getElementById('cf-amount').value = ''; document.getElementById('cf-note').value = '';
+    }
+
+    function renderCashflowHistory() {
+        const container = document.getElementById('cashflow-history');
+        let combined = [
+            ...window.expenseData.map(e => ({...e, _type: 'exp', _icon: 'fa-tag', _cls: 'icon-exp', _valCls: 'amount-expense', _sign: '-'})),
+            ...window.incomesData.map(i => ({...i, _type: 'inc', _icon: 'fa-arrow-down', _cls: 'icon-inc', _valCls: 'amount-received', _sign: '+'})),
+            ...window.transfersData.map(t => ({...t, _type: 'tf', note: `Transfer to ${t.to}`, account: t.from, _icon: 'fa-money-bill-transfer', _cls: 'icon-tf', _valCls: '', _sign: '⇄'}))
+        ];
+        combined.sort((a,b) => b.timestamp - a.timestamp);
+        
+        if (!combined.length) return container.innerHTML = `<div class="empty-state">No cashflow history.</div>`;
+        
+        container.innerHTML = '';
+        combined.forEach(item => {
+            const col = item._type === 'exp' ? 'expenses' : (item._type === 'inc' ? 'incomes' : 'transfers');
+            container.innerHTML += `
+                <div class="history-item">
+                    <div class="history-info">
+                        <div class="method-icon ${item._cls}"><i class="fa-solid ${item._icon}"></i></div>
+                        <div class="details">
+                            <span class="item-method">${item.note}</span>
+                            <span class="item-date">${item.dateStr || ''} ${item.account ? '&bull; ' + item.account : ''}</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <div class="item-amount ${item._valCls}">${item._sign} ₹${item.amount.toLocaleString('en-IN')}</div>
+                        <button class="btn-delete-row" onclick="deleteRecord('${item.id}', '${col}')"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>`;
+        });
+    }
+
+    // --- DEBT LOGIC ---
+    window.addNewPerson = async function() {
+        const name = prompt("Enter new person's name:");
+        if (!name || name.trim() === '') return;
+        const cleanName = name.trim().charAt(0).toUpperCase() + name.trim().slice(1).toLowerCase();
+        
+        const q = query(collection(db, getCol("users")), where("name", "==", cleanName));
+        const snap = await getDocs(q);
+        if (!snap.empty) return showToast("Person already exists!", "error");
+        
+        const tempPin = Math.floor(1000 + Math.random() * 9000).toString();
+        await addDoc(collection(db, getCol("users")), { name: cleanName, pin: tempPin });
+        showToast(`${cleanName} added!`, "success");
+    };
+
+    window.deletePerson = async function() {
+        const p = document.getElementById('debt-person').value;
+        if (!p || p === 'ALL') return;
+        if (!confirm(`Are you sure you want to completely delete ${p} and ALL their transactions? This cannot be undone.`)) return;
+        
+        const q1 = query(collection(db, getCol("users")), where("name", "==", p));
+        const snap1 = await getDocs(q1);
+        snap1.forEach(async (d) => await deleteDoc(d.ref));
+        
+        const q2 = query(collection(db, getCol("transactions")), where("person", "==", p));
+        const snap2 = await getDocs(q2);
+        snap2.forEach(async (d) => await deleteDoc(d.ref));
+        
+        showToast(`${p} deleted successfully.`, "success");
+        document.getElementById('admin-person-filter').value = 'ALL';
+        renderDebtHistory();
+    };
+
+    window.copyShareLink = async function() {
+        const p = document.getElementById('debt-person').value;
+        if (!p || p === 'ALL') return showToast("Select a person first!", "error");
+        
+        const q = query(collection(db, getCol("users")), where("name", "==", p));
+        const snap = await getDocs(q);
+        if (snap.empty) return showToast("User not found!", "error");
+        
+        const userDoc = snap.docs[0].data();
+        const w = localStorage.getItem('auth_workspace') || 'malhar';
+        const link = `${window.location.origin}${window.location.pathname}?w=${encodeURIComponent(w)}&n=${encodeURIComponent(userDoc.name)}&p=${userDoc.pin}`;
+        
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(link);
+            } else {
+                const textArea = document.createElement("textarea");
+                textArea.value = link;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand("copy");
+                textArea.remove();
+            }
+            showToast("Link copied to clipboard!", "success");
+        } catch (err) {
+            prompt("Copy this link manually:", link);
+        }
+
+        if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
+            try { await navigator.share({ title: 'SettleUp Link', text: `Here is your personal link to track our balances:`, url: link }); } catch(e) {}
+        }
+    };
+    window.addDebt = async function(type) {
+        const amt = parseFloat(document.getElementById('debt-amount').value);
+        const date = document.getElementById('debt-date').value;
+        const acc = document.getElementById('debt-account').value;
+        const role = localStorage.getItem('auth_role');
+        const person = role === 'guest' ? localStorage.getItem('auth_name') : document.getElementById('debt-person').value;
+
+        if(!person) return showToast("Select a person", "error");
+        if(!amt || !date) return showToast("Enter amount and date", "error");
+        
+        await addDoc(collection(db, getCol("transactions")), { person, amount: amt, type, account: acc, dateStr: new Date(date).toLocaleDateString('en-IN'), rawDate: date, timestamp: Date.now() });
+        showToast("Transaction saved!", "success"); document.getElementById('debt-amount').value = '';
+    };
+
+    window.renderDebtHistory = function() {
+        const container = document.getElementById('debt-history');
+        const role = localStorage.getItem('auth_role');
+        const adminFilter = document.getElementById('admin-person-filter') ? document.getElementById('admin-person-filter').value : 'ALL';
+        
+        let filteredData = window.debtData;
+        if (role === 'guest') {
+            filteredData = filteredData.filter(d => d.person.toLowerCase() === localStorage.getItem('auth_name').toLowerCase());
+        } else {
+            if (adminFilter !== 'ALL') {
+                filteredData = filteredData.filter(d => d.person === adminFilter);
+                document.getElementById('btn-share-link').style.display = 'block';
+                document.getElementById('btn-delete-person').style.display = 'block';
+                document.getElementById('debt-person').value = adminFilter;
+            } else {
+                document.getElementById('btn-share-link').style.display = 'none';
+                document.getElementById('btn-delete-person').style.display = 'none';
+                document.getElementById('debt-person').value = "";
+            }
+        }
+
+        const balances = {};
+        window.debtData.forEach(d => {
+            if (!balances[d.person]) balances[d.person] = 0;
+            balances[d.person] += (d.type === 'given' ? d.amount : -d.amount);
+        });
+
+        const amountContainer = document.getElementById('debt-amount-container');
+        if (role === 'admin' && adminFilter === 'ALL') {
+            let owedToMe = 0, iOwe = 0;
+            Object.values(balances).forEach(b => { if(b>0) owedToMe+=b; if(b<0) iOwe+=Math.abs(b); });
+            amountContainer.innerHTML = `
+                <div style="display:flex; gap:10px; margin-bottom: 25px;">
+                    <div class="amount-box" style="flex:1; margin-bottom:0; padding:15px; border-left: 4px solid var(--primary);">
+                        <div class="amount-label" style="font-size:0.7rem;">People Owe You</div>
+                        <div class="total-amount" style="color:var(--primary); font-size:1.4rem;">₹${owedToMe.toLocaleString('en-IN')}</div>
+                    </div>
+                    <div class="amount-box" style="flex:1; margin-bottom:0; padding:15px; border-left: 4px solid var(--danger);">
+                        <div class="amount-label" style="font-size:0.7rem;">You Owe Others</div>
+                        <div class="total-amount" style="color:var(--danger); font-size:1.4rem;">₹${iOwe.toLocaleString('en-IN')}</div>
+                    </div>
+                </div>`;
+        } else {
+            const p = role === 'guest' ? localStorage.getItem('auth_name') : adminFilter;
+            const bal = balances[p] || 0;
+            if(bal > 0) amountContainer.innerHTML = `<div class="amount-box" style="text-align:center; border-left: 4px solid var(--primary);"><div class="amount-label">${p} Owes You</div><div class="total-amount" style="color:var(--primary);">₹${bal.toLocaleString('en-IN')}</div></div>`;
+            else if(bal < 0) amountContainer.innerHTML = `<div class="amount-box" style="text-align:center; border-left: 4px solid var(--danger);"><div class="amount-label">You Owe ${p}</div><div class="total-amount" style="color:var(--danger);">₹${Math.abs(bal).toLocaleString('en-IN')}</div></div>`;
+            else amountContainer.innerHTML = `<div class="amount-box" style="text-align:center; border-left: 4px solid var(--success);"><div class="amount-label">Account Settled</div><div class="total-amount" style="color:var(--success);">₹0</div></div>`;
+        }
+
+        if (!filteredData.length) return container.innerHTML = `<div class="empty-state">No transactions yet.</div>`;
+        
+        container.innerHTML = '';
+        filteredData.forEach(item => {
+            const isGiven = item.type === 'given';
+            const showName = (role === 'admin' && adminFilter === 'ALL') ? `<div class="item-person">${item.person}</div>` : '';
+            const delBtn = role === 'admin' ? `<button class="btn-delete-row" onclick="deleteRecord('${item.id}', 'transactions')"><i class="fa-solid fa-trash"></i></button>` : '';
+            const accName = item.account || 'Cash';
+
+            container.innerHTML += `
+                <div class="history-item">
+                    <div class="history-info">
+                        <div class="method-icon"><i class="fa-solid fa-receipt"></i></div>
+                        <div class="details">
+                            ${showName}
+                            <span class="item-method">${isGiven ? 'You Gave' : 'You Got'}</span>
+                            <span class="item-date">${item.dateStr} &bull; ${accName}</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <div class="item-amount ${isGiven ? 'amount-given' : 'amount-received'}">${isGiven ? '+' : '-'} ₹${item.amount.toLocaleString('en-IN')}</div>
+                        ${delBtn}
+                    </div>
+                </div>`;
+        });
+    };
+
+    // === EXPORTS ===
+    window.exportDebtPDF = function() {
+        if (!window.debtData || !window.debtData.length) return showToast("No data to export.", "error");
+        const role = localStorage.getItem('auth_role');
+        const adminFilter = document.getElementById('admin-person-filter') ? document.getElementById('admin-person-filter').value : 'ALL';
+        let exportData = window.debtData;
+        if (role === 'guest') exportData = exportData.filter(d => d.person.toLowerCase() === localStorage.getItem('auth_name').toLowerCase());
+        else if (adminFilter !== 'ALL') exportData = exportData.filter(d => d.person === adminFilter);
+        
+        if (!exportData.length) return showToast("No data to export.", "error");
+
+        const isSinglePerson = role === 'guest' || adminFilter !== 'ALL';
+        const titleStr = isSinglePerson ? `${exportData[0].person}'s Debt Report` : "Global Debt Report";
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        doc.setFontSize(20); doc.setTextColor(17, 24, 39); doc.text(titleStr, 14, 22);
+        
+        let total = 0;
+        exportData.forEach(d => total += (d.type === 'given' ? d.amount : -d.amount));
+
+        doc.setFontSize(12);
+        if (total < 0) {
+            doc.setTextColor(239, 68, 68);
+            doc.text(`Total You Owe: Rs. ${Math.abs(total).toLocaleString('en-IN')}`, 14, 30);
+        } else {
+            doc.setTextColor(79, 70, 229);
+            doc.text(`Total Owed to You: Rs. ${total.toLocaleString('en-IN')}`, 14, 30);
+        }
+        
+        doc.setFontSize(10); doc.setTextColor(107, 114, 128); 
+        doc.text(`Generated On: ${new Date().toLocaleDateString('en-IN')}`, 14, 36);
+
+        let tableColumn, tableRows;
+        if (!isSinglePerson) {
+            tableColumn = ["Date", "Person", "Type", "Account", "Amount (Rs)"];
+            tableRows = exportData.map(row => [row.rawDate, row.person, row.type === 'given' ? 'Given (+)' : 'Received (-)', row.account || row.method || 'Cash', row.amount.toLocaleString('en-IN')]);
+        } else {
+            tableColumn = ["Date", "Type", "Account", "Amount (Rs)"];
+            tableRows = exportData.map(row => [row.rawDate, row.type === 'given' ? 'Given (+)' : 'Received (-)', row.account || row.method || 'Cash', row.amount.toLocaleString('en-IN')]);
+        }
+
+        const amountColIndex = isSinglePerson ? 3 : 4;
+        doc.autoTable({
+            startY: 42, head: [tableColumn], body: tableRows, theme: 'striped', headStyles: { fillColor: [79, 70, 229] },
+            didParseCell: function(data) {
+                if (data.section === 'body' && data.column.index === amountColIndex) {
+                    data.cell.styles.textColor = exportData[data.row.index].type === 'given' ? [79, 70, 229] : [16, 185, 129];
+                    data.cell.styles.halign = 'right';
+                    data.cell.styles.fontStyle = 'bold';
+                }
+            }
+        });
+        doc.save("SettleUp_Debt_Report.pdf");
+    };
+
+    window.exportCashflowPDF = function() {
+        if (!window.expenseData.length && !window.incomesData.length) return showToast("No data to export.", "error");
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        doc.setFontSize(20);
+        doc.text("SettleUp - Cashflow Report", 14, 22);
+        
+        let totalInc = 0, totalExp = 0;
+        const allData = [];
+        window.incomesData.forEach(i => { totalInc += i.amount; allData.push({...i, cfType: 'Income'}); });
+        window.expenseData.forEach(e => { totalExp += e.amount; allData.push({...e, cfType: 'Expense'}); });
+        
+        allData.sort((a,b) => b.timestamp - a.timestamp);
+
+        doc.setFontSize(11);
+        doc.text(`Total Income: Rs ${totalInc.toLocaleString('en-IN')}`, 14, 32);
+        doc.text(`Total Expenses: Rs ${totalExp.toLocaleString('en-IN')}`, 100, 32);
+
+        const tableColumn = ["Date", "Type", "Category/Note", "Account", "Amount (Rs)"];
+        const tableRows = allData.map(row => [
+            row.dateStr || row.rawDate, 
+            row.cfType, 
+            row.category || row.note || '-', 
+            row.account || 'Cash', 
+            row.amount.toLocaleString('en-IN')
+        ]);
+
+        doc.autoTable({
+            startY: 42, head: [tableColumn], body: tableRows, theme: 'striped', headStyles: { fillColor: [79, 70, 229] },
+            didParseCell: function(data) {
+                if (data.section === 'body' && data.column.index === 4) {
+                    data.cell.styles.textColor = allData[data.row.index].cfType === 'Income' ? [16, 185, 129] : [239, 68, 68];
+                    data.cell.styles.halign = 'right';
+                    data.cell.styles.fontStyle = 'bold';
+                }
+            }
+        });
+        doc.save("SettleUp_Cashflow_Report.pdf");
+    };
+
+</script>
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+    }
+</script>
+<!-- Manage Accounts Modal -->
+<div id="manage-accounts-modal" class="modal-overlay" style="display:none; justify-content:center; align-items:center; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:1000; padding:20px;">
+    <div style="background:white; width:100%; max-width:400px; border-radius:20px; padding:20px; box-shadow:0 10px 25px rgba(0,0,0,0.1); position:relative;">
+        <button onclick="document.getElementById('manage-accounts-modal').style.display='none'" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:1.5rem; color:var(--text-muted); cursor:pointer;">&times;</button>
+        <h2 style="margin-top:0; font-size:1.4rem;"><i class="fa-solid fa-building-columns" style="color:var(--primary); margin-right:8px;"></i> Manage Wallets</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:20px;">Add or remove bank accounts. Changes apply instantly.</p>
+        
+        <div id="manage-accounts-list" style="margin-bottom:20px; max-height:250px; overflow-y:auto; border: 1px solid var(--border); border-radius: 12px; padding: 5px;">
+            <!-- Rendered by JS -->
+        </div>
+
+        <div style="display:flex; gap:10px;">
+            <input type="text" id="new-account-name" placeholder="E.g. HDFC Bank" style="flex:1; padding:12px; border:1px solid var(--border); border-radius:10px; font-size:1rem; outline:none;">
+            <button onclick="addBankAccount()" style="background:var(--primary); color:white; border:none; padding:0 20px; border-radius:10px; font-weight:bold; cursor:pointer;"><i class="fa-solid fa-plus"></i></button>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
+
