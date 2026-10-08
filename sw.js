@@ -1,4 +1,4 @@
-const CACHE_NAME = 'settleup-v6';
+const CACHE_NAME = 'settleup-v7';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
