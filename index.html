@@ -22,192 +22,323 @@
         :root {
             --primary: #4F46E5;
             --primary-hover: #4338CA;
+            --primary-light: rgba(79, 70, 229, 0.08);
             --success: #10B981;
+            --success-light: rgba(16, 185, 129, 0.08);
             --danger: #EF4444;
+            --danger-light: rgba(239, 68, 68, 0.08);
             --warning: #F59E0B;
+            --warning-light: rgba(245, 158, 11, 0.08);
             --transfer: #8B5CF6;
             --bg: #F8FAFC;
             --card-bg: #FFFFFF;
             --card-sub: #F8FAFC;
+            --card-border: #E2E8F0;
             --text-main: #0F172A;
             --text-muted: #64748B;
             --border: #E2E8F0;
             --input-bg: #FFFFFF;
-            --chip-bg: #EEF2F6;
+            --chip-bg: #F1F5F9;
             --chip-text: #1E293B;
-            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 16px -2px rgba(0,0,0,0.06);
+            --shadow-lg: 0 12px 28px -5px rgba(0,0,0,0.08);
         }
 
         [data-theme="dark"] {
             --primary: #6366F1;
             --primary-hover: #4F46E5;
+            --primary-light: rgba(99, 102, 241, 0.15);
             --success: #10B981;
+            --success-light: rgba(16, 185, 129, 0.15);
             --danger: #F43F5E;
+            --danger-light: rgba(244, 63, 94, 0.15);
             --warning: #FBBF24;
+            --warning-light: rgba(251, 191, 36, 0.15);
             --transfer: #A78BFA;
             --bg: #0B0F19;
             --card-bg: #111827;
-            --card-sub: #1E293B;
+            --card-sub: #172033;
+            --card-border: #1F293D;
             --text-main: #F8FAFC;
             --text-muted: #94A3B8;
-            --border: #334155;
+            --border: #26334A;
             --input-bg: #0F172A;
             --chip-bg: #1E293B;
             --chip-text: #F1F5F9;
-            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 16px -2px rgba(0,0,0,0.4);
+            --shadow-lg: 0 12px 28px -5px rgba(0,0,0,0.5);
         }
 
-        * { box-sizing: border-box; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
         body {
-            font-family: 'Inter', sans-serif; background: var(--bg);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
             display: flex; justify-content: center; align-items: flex-start;
-            padding: 40px 20px; margin: 0; color: var(--text-main); min-height: 100vh;
-            transition: background 0.2s, color 0.2s;
+            padding: 30px 16px; margin: 0; color: var(--text-main); min-height: 100vh;
+            transition: background 0.25s ease, color 0.25s ease;
         }
 
-        .chip-btn {
-            background: var(--chip-bg);
-            color: var(--chip-text);
+        /* --- APP CONTAINERS --- */
+        #login-screen, #app-container {
+            background-color: var(--card-bg);
             border: 1px solid var(--border);
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            flex-shrink: 0;
+            padding: 32px 28px;
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 480px;
+            position: relative;
+            transition: all 0.25s ease;
         }
-        .chip-btn:hover {
-            background: var(--primary);
-            color: white;
-            border-color: var(--primary);
-        }
+        #login-screen { max-width: 400px; text-align: center; }
+        #login-screen h1 { margin-bottom: 6px; color: var(--primary); font-weight: 800; letter-spacing: -0.5px; }
+        #login-screen p { color: var(--text-muted); margin-bottom: 25px; font-size: 0.95rem; }
 
-        .cap-card {
-            background: var(--card-sub);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 12px;
-            margin-bottom: 10px;
+        /* --- TOP BAR & BADGES --- */
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border);
         }
-        .cap-bar-bg {
-            background: rgba(0,0,0,0.06);
-            border-radius: 10px;
-            height: 8px;
-            overflow: hidden;
-            margin-top: 8px;
-        }
-        [data-theme="dark"] .cap-bar-bg {
-            background: rgba(255,255,255,0.08);
-        }
-        .cap-bar-fill {
-            height: 100%;
-            border-radius: 10px;
-            transition: width 0.4s ease;
-        }
-        .btn-upi-pay {
-            background: rgba(16, 185, 129, 0.12);
-            color: var(--success);
-            border: 1px solid rgba(16, 185, 129, 0.3);
-            border-radius: 8px;
-            padding: 5px 9px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            transition: all 0.2s;
-        }
-        .btn-upi-pay:hover {
-            background: var(--success);
-            color: white;
-        }
+        .top-bar-left { display: flex; align-items: center; gap: 8px; }
+        .top-bar-right { display: flex; align-items: center; gap: 8px; }
 
-        /* --- LOGIN SCREEN --- */
-        #login-screen {
-            background-color: var(--card-bg); padding: 40px 35px; border-radius: 20px;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); width: 100%; max-width: 400px;
-            text-align: center; position: relative;
+        .pill-badge {
+            font-size: 0.75rem; font-weight: 700; padding: 5px 10px; border-radius: 20px;
+            display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border);
+            background: var(--card-sub); color: var(--text-main);
         }
-        #login-screen h1 { margin-bottom: 5px; color: var(--primary); font-weight: 800; letter-spacing: -0.5px; }
-        #login-screen p { color: var(--text-muted); margin-bottom: 30px; font-size: 0.95rem; }
+        .pill-badge.primary { background: var(--primary-light); color: var(--primary); border-color: transparent; }
 
-        .btn-login {
-            background-color: var(--primary); color: white; border: none; padding: 14px 20px; font-size: 1rem;
-            border-radius: 10px; cursor: pointer; font-weight: 600; width: 100%; transition: background 0.2s;
+        .icon-btn {
+            width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
+            background: var(--card-sub); color: var(--text-muted); display: inline-flex;
+            align-items: center; justify-content: center; cursor: pointer; font-size: 0.95rem;
+            transition: all 0.2s ease;
         }
-        .btn-login:hover { background-color: var(--primary-hover); }
+        .icon-btn:hover { color: var(--primary); border-color: var(--primary); transform: translateY(-1px); }
+        .icon-btn.danger:hover { color: var(--danger); border-color: var(--danger); }
 
-        /* --- APP CONTAINER --- */
-        #app-container {
-            background-color: var(--card-bg); padding: 35px; border-radius: 20px;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); width: 100%; max-width: 480px;
-            position: relative; display: none; 
+        /* --- NAVIGATION TABS --- */
+        .tabs {
+            display: none; background: var(--card-sub); padding: 4px; border-radius: 14px;
+            border: 1px solid var(--border); gap: 4px; margin-bottom: 24px;
         }
-
-        .top-bar { position: absolute; top: 15px; right: 20px; display: flex; gap: 15px; align-items: center; }
-        .icon-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.1rem; transition: color 0.2s; }
-        .icon-btn:hover { color: var(--danger); }
-
-        .tabs { display: none; gap: 10px; margin-top: 20px; margin-bottom: 25px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
-        .tab-btn { background: none; border: none; font-size: 0.95rem; font-weight: 600; color: var(--text-muted); cursor: pointer; padding: 8px 12px; border-radius: 8px; transition: all 0.2s; }
-        .tab-btn.active { color: var(--primary); background: rgba(79, 70, 229, 0.1); }
-        .tab-btn:hover:not(.active) { background: #f1f5f9; }
+        .tab-btn {
+            flex: 1; background: transparent; border: none; font-size: 0.88rem; font-weight: 600;
+            color: var(--text-muted); cursor: pointer; padding: 10px 12px; border-radius: 10px;
+            transition: all 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .tab-btn.active {
+            background: var(--card-bg); color: var(--primary); font-weight: 700;
+            box-shadow: var(--shadow-sm);
+        }
+        [data-theme="dark"] .tab-btn.active {
+            background: rgba(99, 102, 241, 0.15); color: #818CF8;
+        }
 
         .section { display: none; }
         .section.active { display: block; }
 
-        .header { text-align: center; margin-bottom: 25px; margin-top: 20px; }
-        .avatar { width: 56px; height: 56px; background: linear-gradient(135deg, var(--primary) 0%, #818CF8 100%); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; margin: 0 auto 12px auto; }
-        .avatar.expense-icon { background: linear-gradient(135deg, var(--success) 0%, #34D399 100%); }
+        /* --- HEADERS & AVATARS --- */
+        .header { text-align: center; margin-bottom: 20px; position: relative; }
+        .avatar {
+            width: 52px; height: 52px;
+            background: linear-gradient(135deg, var(--primary) 0%, #818CF8 100%);
+            color: white; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+            font-size: 22px; font-weight: 700; margin: 0 auto 10px auto; box-shadow: 0 6px 16px rgba(79, 70, 229, 0.25);
+        }
+        .avatar.expense-icon {
+            background: linear-gradient(135deg, var(--success) 0%, #34D399 100%);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.25);
+        }
+        h1 { font-size: 1.3rem; font-weight: 800; margin: 0; letter-spacing: -0.3px; }
+        p.subtitle { color: var(--text-muted); margin: 3px 0 0 0; font-size: 0.85rem; }
+
+        /* --- PILL OUTLINE ACTION BUTTONS (Manage, PDF) --- */
+        .btn-outline-pill {
+            background: var(--card-bg); border: 1px solid var(--border); color: var(--text-main);
+            padding: 6px 14px; font-size: 0.8rem; font-weight: 600; border-radius: 20px;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+            transition: all 0.2s ease;
+        }
+        .btn-outline-pill:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+
+        /* --- AMOUNT CARDS --- */
+        .amount-box {
+            background: var(--card-sub); border: 1px solid var(--border);
+            border-radius: 18px; padding: 18px; margin-bottom: 20px; text-align: center;
+        }
+        .amount-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+        .total-amount { font-size: 2.2rem; font-weight: 800; margin-top: 4px; letter-spacing: -0.5px; }
+
+        /* --- WALLETS GRID --- */
+        #wallets-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;
+        }
+        .wallet-card {
+            background: var(--card-sub); border: 1px solid var(--border);
+            border-radius: 16px; padding: 14px; text-align: left;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .wallet-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .wallet-type-tag { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: flex; align-items: center; gap: 4px; }
+        .wallet-name { font-size: 0.85rem; font-weight: 700; color: var(--text-main); margin: 6px 0 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wallet-bal { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.3px; }
+
+        /* --- FORMS & INPUTS --- */
+        .form-container {
+            background: var(--card-sub); border: 1px solid var(--border);
+            border-radius: 18px; padding: 18px; margin-bottom: 24px;
+        }
+        .form-group { margin-bottom: 14px; text-align: left; }
+        label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
+        .input-with-icon { position: relative; }
+        .input-with-icon i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.95rem; }
         
-        h1 { font-size: 1.25rem; font-weight: 700; margin: 0; }
-        p.subtitle { color: var(--text-muted); margin: 4px 0 0 0; font-size: 0.9rem; }
+        input, select {
+            width: 100%; height: 46px; padding: 10px 14px; border: 1px solid var(--border);
+            border-radius: 12px; font-size: 0.92rem; font-family: inherit; outline: none;
+            background: var(--input-bg); color: var(--text-main); transition: all 0.2s ease;
+        }
+        .input-with-icon input, .input-with-icon select { padding-left: 42px; }
+        input:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+        }
 
-        
-        /* THEME AWARE COMPONENT OVERRIDES */
-        .wallet-card { background: var(--card-sub); border: 1px solid var(--border); border-radius: 12px; padding: 15px; text-align: center; }
-        .wallet-name { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
-        .wallet-bal { font-size: 1.2rem; font-weight: 700; color: var(--text-main); }
-        
-        .amount-box { background: var(--card-sub); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 25px; }
-        .amount-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
-        .total-amount { font-size: 2rem; font-weight: 700; margin-top: 5px; }
+        /* --- GORGEOUS BUTTONS --- */
+        .btn-action {
+            width: 100%; height: 46px; border-radius: 12px; border: none; font-size: 0.92rem;
+            font-weight: 700; cursor: pointer; display: inline-flex; align-items: center;
+            justify-content: center; gap: 8px; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: inherit; color: white;
+        }
+        .btn-action:hover { filter: brightness(1.08); transform: translateY(-1px); }
+        .btn-action:active { transform: translateY(0); filter: brightness(0.95); }
 
-        input, select { width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.95rem; font-family: 'Inter'; outline: none; background: var(--input-bg); color: var(--text-main); }
-        .input-with-icon input, .input-with-icon select { padding-left: 40px; }
-        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); }
+        .btn-login {
+            background: linear-gradient(135deg, var(--primary) 0%, #6366F1 100%);
+            color: white; border: none; width: 100%; height: 48px; font-size: 0.98rem;
+            border-radius: 12px; cursor: pointer; font-weight: 700;
+            box-shadow: 0 6px 18px rgba(79, 70, 229, 0.25); transition: all 0.2s ease;
+        }
+        .btn-login:hover { transform: translateY(-1px); filter: brightness(1.08); }
 
-        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; color: var(--text-main); }
-        .tab-btn:hover:not(.active) { background: var(--card-sub); }
+        .action-btn-group { display: flex; gap: 10px; margin-top: 15px; }
+        .btn-given {
+            background: linear-gradient(135deg, #4F46E5 0%, #6366F1 100%);
+            box-shadow: 0 6px 18px rgba(79, 70, 229, 0.25); flex: 1;
+        }
+        .btn-received {
+            background: linear-gradient(135deg, #059669 0%, #10B981 100%);
+            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25); flex: 1;
+        }
+        .btn-expense {
+            background: linear-gradient(135deg, #DC2626 0%, #EF4444 100%);
+            box-shadow: 0 6px 18px rgba(239, 68, 68, 0.25); margin-top: 6px;
+        }
 
+        /* --- SEGMENT SWITCH (Expense vs Income) --- */
+        .segment-switch {
+            display: flex; background: var(--card-sub); border: 1px solid var(--border);
+            border-radius: 14px; padding: 4px; margin-bottom: 16px; gap: 4px;
+        }
+        .segment-btn {
+            flex: 1; height: 38px; border-radius: 10px; border: none; background: transparent;
+            font-weight: 700; font-size: 0.88rem; color: var(--text-muted); cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease;
+        }
+        .segment-btn.active.exp {
+            background: var(--danger); color: white;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+        .segment-btn.active.inc {
+            background: var(--success); color: white;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        /* --- QUICK CHIPS --- */
+        .chip-btn {
+            background: var(--chip-bg); color: var(--chip-text); border: 1px solid var(--border);
+            padding: 7px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+            cursor: pointer; white-space: nowrap; transition: all 0.2s ease;
+            display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+        }
+        .chip-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* --- SPEND CAPS CARDS --- */
+        .cap-card {
+            background: var(--card-bg); border: 1px solid var(--border);
+            border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+        }
+        .cap-bar-bg {
+            background: rgba(0,0,0,0.06); border-radius: 10px; height: 7px;
+            overflow: hidden; margin-top: 6px;
+        }
+        [data-theme="dark"] .cap-bar-bg { background: rgba(255,255,255,0.08); }
+        .cap-bar-fill { height: 100%; border-radius: 10px; transition: width 0.4s ease; }
+
+        /* --- UPI BUTTON --- */
+        .btn-upi-pay {
+            background: var(--success-light); color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px;
+            padding: 4px 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 4px; transition: all 0.2s ease;
+        }
+        .btn-upi-pay:hover { background: var(--success); color: white; }
+
+        /* --- HISTORY LIST --- */
+        .history-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+        }
+        .history-title { font-weight: 700; font-size: 0.95rem; }
+        .history-list { max-height: 320px; overflow-y: auto; padding-right: 2px; }
+        .history-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 14px; background: var(--card-bg); border: 1px solid var(--border);
+            border-radius: 14px; margin-bottom: 8px; transition: transform 0.15s ease;
+        }
+        .history-item:hover { transform: translateX(2px); }
         .history-info { display: flex; align-items: center; gap: 12px; }
-        
-        .method-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
-        .icon-inc { color: var(--success); background: rgba(16, 185, 129, 0.1); }
-        .icon-exp { color: var(--danger); background: rgba(239, 68, 68, 0.1); }
+        .method-icon {
+            width: 38px; height: 38px; border-radius: 12px; display: flex;
+            align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;
+        }
+        .icon-inc { color: var(--success); background: var(--success-light); }
+        .icon-exp { color: var(--danger); background: var(--danger-light); }
         .icon-tf { color: var(--transfer); background: rgba(139, 92, 246, 0.1); }
+        .item-method { font-weight: 700; font-size: 0.88rem; }
+        .item-person { font-size: 0.78rem; font-weight: 700; color: var(--primary); }
+        .item-date { font-size: 0.72rem; color: var(--text-muted); }
+        .item-amount { font-weight: 800; font-size: 1.05rem; }
+        .amount-given { color: var(--primary); }
+        .amount-received { color: var(--success); }
+        .amount-expense { color: var(--danger); }
 
-        .details { display: flex; flex-direction: column; gap: 2px; }
-        .item-method { font-weight: 600; font-size: 0.9rem; }
-        .item-person { font-size: 0.8rem; font-weight: 600; color: var(--primary); }
-        .item-date { font-size: 0.75rem; color: var(--text-muted); }
-        .item-amount { font-weight: 700; font-size: 1.05rem; }
+        .btn-delete-row {
+            background: var(--danger-light); border: none; color: var(--danger);
+            width: 32px; height: 32px; border-radius: 9px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .btn-delete-row:hover { background: var(--danger); color: white; }
 
-        .btn-delete-row { background: rgba(239, 68, 68, 0.1); border: none; color: var(--danger); width: 32px; height: 32px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-        
+        /* --- TOASTS --- */
         #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
-        .toast { background: #111827; color: white; padding: 12px 20px; border-radius: 8px; font-weight: 500; font-size: 0.9rem; transform: translateX(120%); transition: transform 0.3s; display: flex; align-items: center; gap: 10px; }
+        .toast {
+            background: #0F172A; color: white; padding: 12px 20px; border-radius: 12px;
+            font-weight: 600; font-size: 0.88rem; transform: translateX(120%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-lg);
+        }
         .toast.show { transform: translateX(0); }
         .toast-success i { color: var(--success); }
         .toast-error i { color: var(--danger); }
-    </style>
+</style>
 </head>
 <body>
 
@@ -271,15 +402,21 @@
 <!-- MAIN APP CONTAINER -->
 <div id="app-container">
     <div class="top-bar">
-        <button id="btn-install-app" onclick="installApp()" style="display:none; background:var(--primary); color:white; border:none; padding:6px 12px; border-radius:8px; font-weight:bold; font-size:0.75rem; cursor:pointer; gap:6px; align-items:center;">
-            <i class="fa-solid fa-cloud-arrow-down"></i> Install App
-        </button>
-        <span id="workspace-badge" style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); padding: 4px 8px; background: var(--bg-color); border-radius: 6px; text-transform: capitalize; border: 1px solid var(--border);"></span>
-        <span id="user-badge" style="font-size: 0.8rem; font-weight: 600; color: var(--primary); padding: 4px 8px; background: rgba(79,70,229,0.1); border-radius: 6px;"></span>
-        <button class="icon-btn" onclick="toggleTheme()" id="btn-theme-app" title="Toggle Dark/Light Mode">
-            <i class="fa-solid fa-moon"></i>
-        </button>
-        <button class="icon-btn" onclick="logout()" title="Log out"><i class="fa-solid fa-right-from-bracket"></i></button>
+        <div class="top-bar-left">
+            <span id="workspace-badge" class="pill-badge">Malhar</span>
+            <span id="user-badge" class="pill-badge primary">Admin</span>
+        </div>
+        <div class="top-bar-right">
+            <button id="btn-install-app" onclick="installApp()" class="btn-outline-pill" style="display:none; background:var(--primary); color:white; border:none;">
+                <i class="fa-solid fa-cloud-arrow-down"></i> Install
+            </button>
+            <button class="icon-btn" onclick="toggleTheme()" id="btn-theme-app" title="Toggle Dark/Light Mode">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+            <button class="icon-btn danger" onclick="logout()" title="Log out">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+        </div>
     </div>
 
     <!-- MAIN NAVIGATION TABS -->
@@ -292,7 +429,7 @@
     <!-- WALLETS SECTION (Admin Only) -->
     <div id="section-wallets" class="section active">
         <div class="header" style="position:relative;">
-            <button class="btn-action" id="btn-manage-accounts" style="position:absolute; top:0; right:0; padding:8px 12px; font-size:0.8rem; width:auto; background:white; color:var(--text-color); border:1px solid var(--border); display:none;" onclick="manageAccounts()"><i class="fa-solid fa-gear"></i> Manage</button>
+            <button class="btn-outline-pill" id="btn-manage-accounts" style="position:absolute; top:0; right:0; display:none;" onclick="manageAccounts()"><i class="fa-solid fa-gear"></i> Manage</button>
             <div class="avatar"><i class="fa-solid fa-building-columns"></i></div>
             <h1>My Wallets</h1>
             <p class="subtitle">Live balances across all accounts</p>
@@ -322,8 +459,8 @@
             <!-- Generated dynamically -->
         </div>
 
-        <button class="btn-action" style="width:100%; background:var(--transfer);" onclick="toggleTransferForm()">
-            <i class="fa-solid fa-money-bill-transfer"></i> Internal Bank Transfer
+        <button class="btn-action" style="background:linear-gradient(135deg, #7C3AED, #8B5CF6); box-shadow:0 6px 18px rgba(139,92,246,0.25);" onclick="toggleTransferForm()">
+            <i class="fa-solid fa-money-bill-transfer"></i> Move Money (Internal Transfer)
         </button>
 
         <div id="transfer-form" style="display:none; background:#F8FAFC; padding:15px; border-radius:12px; margin-top:15px; border: 1px solid var(--border);">
@@ -349,7 +486,7 @@
     <!-- CASHFLOW SECTION (Incomes & Expenses) -->
     <div id="section-cashflow" class="section">
         <div class="header" style="position:relative;">
-            <button class="btn-action" style="position:absolute; top:0; right:0; padding:8px 12px; font-size:0.8rem; width:auto;" onclick="exportCashflowPDF()"><i class="fa-solid fa-download"></i> PDF</button>
+            <button class="btn-outline-pill" style="position:absolute; top:0; right:0;" onclick="exportCashflowPDF()"><i class="fa-solid fa-file-pdf" style="color:var(--danger);"></i> PDF</button>
             <div class="avatar expense-icon"><i class="fa-solid fa-chart-line"></i></div>
             <h1>Cashflow Tracker</h1>
             <p class="subtitle">Track Income and Expenses</p>
@@ -389,9 +526,13 @@
             <div id="spend-caps-list"></div>
         </div>
         
-        <div style="display:flex; gap:10px; margin-bottom:20px;">
-            <button id="btn-tab-expense" class="btn-action" style="background:var(--danger); border-radius:8px;" onclick="setCashflowType('expense')">Expense (-)</button>
-            <button id="btn-tab-income" class="btn-action" style="background:#f1f5f9; color:var(--text-main); border-radius:8px;" onclick="setCashflowType('income')">Income (+)</button>
+        <div class="segment-switch">
+            <button id="btn-tab-expense" type="button" class="segment-btn active exp" onclick="setCashflowType('expense')">
+                <i class="fa-solid fa-arrow-trend-down"></i> Expense (-)
+            </button>
+            <button id="btn-tab-income" type="button" class="segment-btn" onclick="setCashflowType('income')">
+                <i class="fa-solid fa-arrow-trend-up"></i> Income (+)
+            </button>
         </div>
 
         <!-- 1-TAP QUICK SPEND CHIPS -->
@@ -495,7 +636,7 @@
                         <i class="fa-solid fa-user"></i>
                         <select id="debt-person" style="padding-left: 40px;" onchange="syncTopDropdown()"></select>
                     </div>
-                    <button onclick="addNewPerson()" style="background:var(--success); color:white; border:none; border-radius:10px; padding:0 15px; cursor:pointer; font-weight:bold; font-size:1.1rem; flex: 0 0 auto;" title="Add New Person">
+                    <button onclick="addNewPerson()" style="width:46px; height:46px; border-radius:12px; background:linear-gradient(135deg, #059669, #10B981); color:white; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(16,185,129,0.25); flex-shrink:0;" title="Add New Person">
                         <i class="fa-solid fa-user-plus"></i>
                     </button>
                 </div>
@@ -535,7 +676,7 @@
                 <span class="history-title">Transaction History</span>
                 <div class="history-actions" style="display:flex; gap:8px; align-items:center;">
                     <input type="text" id="debt-search" placeholder="Search..." oninput="renderDebtHistory()" style="padding:4px 8px; font-size:0.8rem; border-radius:8px; width:100px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main);">
-                    <button class="tool-btn btn-export pdf" onclick="exportDebtPDF()" style="color:var(--danger); background:rgba(239,68,68,0.1); border:none; padding:4px 8px; border-radius:6px; cursor:pointer;"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                    <button class="btn-outline-pill" style="padding:4px 10px; font-size:0.75rem;" onclick="exportDebtPDF()"><i class="fa-solid fa-file-pdf" style="color:var(--danger);"></i> PDF</button>
                 </div>
             </div>
             <div class="history-list" id="debt-history"></div>
@@ -1371,19 +1512,19 @@
         const btnSub = document.getElementById('btn-submit-cf');
         
         if(type === 'expense') {
-            btnExp.style.background = 'var(--danger)'; btnExp.style.color = 'white';
-            btnInc.style.background = '#f1f5f9'; btnInc.style.color = 'var(--text-main)';
+            btnExp.className = 'segment-btn active exp';
+            btnInc.className = 'segment-btn';
             document.getElementById('cat-container').style.display = 'block';
             btnSub.innerHTML = '<i class="fa-solid fa-minus"></i> Log Expense';
             btnSub.className = 'btn-action btn-expense';
         } else {
-            btnInc.style.background = 'var(--success)'; btnInc.style.color = 'white';
-            btnExp.style.background = '#f1f5f9'; btnExp.style.color = 'var(--text-main)';
+            btnInc.className = 'segment-btn active inc';
+            btnExp.className = 'segment-btn';
             document.getElementById('cat-container').style.display = 'none';
             btnSub.innerHTML = '<i class="fa-solid fa-plus"></i> Add Income';
             btnSub.className = 'btn-action btn-received';
         }
-    }
+    };
 
     window.addCashflow = async function() {
         const type = document.getElementById('cf-type').value;
