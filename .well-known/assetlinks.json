@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.malhar.settleuppro",
+      "sha256_cert_fingerprints": [
+        "C7:95:C4:10:D7:14:25:02:30:B8:AC:CC:D4:89:7F:05:D8:55:C3:2A:14:2C:72:5F:5E:F6:BD:A9:BA:B8:DB:44",
+        "91:D2:9A:A5:62:4F:3C:7B:08:AE:6B:F0:5A:ED:15:7B:1E:10:69:7B:89:8F:B7:3B:02:24:E5:34:57:7A:0C:94"
+      ]
+    }
+  }
+]
