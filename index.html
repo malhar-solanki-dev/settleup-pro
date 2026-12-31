@@ -549,6 +549,28 @@
             background: var(--primary-light); color: var(--primary); border-radius: 12px;
             padding: 10px 12px; font-size: 0.82rem; font-weight: 700; text-align: center; margin: 12px 0;
         }
+        .split-preview-box.ok { background: var(--success-light); color: var(--success); }
+        .split-preview-box.err { background: var(--danger-light); color: var(--danger); }
+        .split-method-bar {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px;
+        }
+        .split-method-btn {
+            height: 34px; border-radius: 10px; border: 1px solid var(--border);
+            background: var(--card-sub); color: var(--text-muted); font-size: 0.75rem;
+            font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.15s ease;
+        }
+        .split-method-btn.active {
+            background: var(--primary); color: white; border-color: var(--primary);
+        }
+        .split-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 8px 10px; border-radius: 12px; background: var(--card-sub);
+            border: 1px solid var(--border); margin-bottom: 7px;
+        }
+        .split-row-name { font-size: 0.82rem; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .split-row-input-wrap { display: flex; align-items: center; gap: 6px; }
+        .split-row-input { width: 88px !important; height: 34px !important; padding: 4px 8px !important; font-size: 0.84rem !important; text-align: right; border-radius: 9px !important; }
+        .split-row-calc { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); min-width: 64px; text-align: right; }
 
         /* --- SKELETON & EMPTY STATES --- */
         .skeleton-box {
@@ -885,10 +907,21 @@
 
         <div class="segment-switch" id="debt-mode-switch">
             <button id="btn-debt-single" type="button" class="segment-btn active" onclick="setDebtMode('single')">1-on-1 Entry</button>
-            <button id="btn-debt-split" type="button" class="segment-btn" onclick="setDebtMode('split')">Split Bill Equally</button>
+            <button id="btn-debt-split" type="button" class="segment-btn" onclick="setDebtMode('split')">Split Bill</button>
         </div>
 
         <input type="hidden" id="debt-edit-id" value="">
+
+        <div style="display:flex; gap:10px;">
+            <div class="form-group" style="flex:1;">
+                <label id="debt-amt-label">Amount (₹)</label>
+                <input type="number" id="debt-amount" min="1" placeholder="0" inputmode="decimal" oninput="updateSplitPreview()">
+            </div>
+            <div class="form-group" style="flex:1;" id="debt-acc-group">
+                <label>Account</label>
+                <select id="debt-account" class="account-dropdown"></select>
+            </div>
+        </div>
 
         <!-- 1-on-1 Fields -->
         <div id="debt-single-fields">
@@ -903,7 +936,7 @@
             </div>
         </div>
 
-        <!-- Split Equally Fields -->
+        <!-- Split Fields (Equal & Unequal Modes) -->
         <div id="debt-split-fields" style="display:none;">
             <div class="form-group">
                 <label>Who Paid the Total Bill?</label>
@@ -915,18 +948,17 @@
                 <label>Split Between (Tap to Select)</label>
                 <div class="split-members-list" id="split-members-list"></div>
             </div>
+            <div class="form-group" style="margin-bottom:8px;">
+                <label>How to Split</label>
+                <div class="split-method-bar" id="split-method-bar">
+                    <button type="button" class="split-method-btn active" data-method="equal" onclick="setSplitMethod('equal')">= Equal</button>
+                    <button type="button" class="split-method-btn" data-method="exact" onclick="setSplitMethod('exact')">₹ Exact</button>
+                    <button type="button" class="split-method-btn" data-method="percent" onclick="setSplitMethod('percent')">% Pct</button>
+                    <button type="button" class="split-method-btn" data-method="shares" onclick="setSplitMethod('shares')">× Shares</button>
+                </div>
+            </div>
+            <div id="split-per-person-rows"></div>
             <div class="split-preview-box" id="split-preview-box">Enter amount &amp; select friends</div>
-        </div>
-
-        <div style="display:flex; gap:10px;">
-            <div class="form-group" style="flex:1;">
-                <label id="debt-amt-label">Amount (₹)</label>
-                <input type="number" id="debt-amount" min="1" placeholder="0" inputmode="decimal" oninput="updateSplitPreview()">
-            </div>
-            <div class="form-group" style="flex:1;" id="debt-acc-group">
-                <label>Account</label>
-                <select id="debt-account" class="account-dropdown"></select>
-            </div>
         </div>
 
         <div style="display:flex; gap:10px;">
@@ -1112,6 +1144,8 @@
     window.cfFilter = 'all';
     window.debtMode = 'single';
     window.selectedSplitMembers = new Set(['ME']);
+    window.splitMethod = 'equal';
+    window.splitCustomValues = {};
     window.dataLoaded = { accounts: false, debt: false, expenses: false };
 
     window.getCol = function(name) {
@@ -2065,6 +2099,9 @@
         if (!container) return;
         window.selectedSplitMembers = new Set(['ME']);
         window.usersData.forEach(u => window.selectedSplitMembers.add(u.name));
+        window.splitMethod = 'equal';
+        window.splitCustomValues = {};
+        document.querySelectorAll('#split-method-bar .split-method-btn').forEach(b => b.classList.toggle('active', b.dataset.method === 'equal'));
         renderSplitMemberChips();
     }
 
@@ -2078,6 +2115,7 @@
                 <i class="fa-solid ${sel ? 'fa-square-check' : 'fa-square'}"></i> ${escapeHtml(m.label)}
             </div>`;
         }).join('');
+        renderSplitPerPersonRows();
         updateSplitPreview();
     }
 
@@ -2087,59 +2125,190 @@
         renderSplitMemberChips();
     };
 
+    window.setSplitMethod = function(method) {
+        if (window.splitMethod !== method) window.splitCustomValues = {};
+        window.splitMethod = method;
+        document.querySelectorAll('#split-method-bar .split-method-btn').forEach(b => b.classList.toggle('active', b.dataset.method === method));
+        const participants = Array.from(window.selectedSplitMembers);
+        const total = parseFloat(document.getElementById('debt-amount').value) || 0;
+        if (method === 'exact' && participants.length > 0 && total > 0) {
+            const eq = Math.round((total / participants.length) * 100) / 100;
+            participants.forEach(p => window.splitCustomValues[p] = eq);
+        } else if (method === 'percent' && participants.length > 0) {
+            const eqPct = Math.round((100 / participants.length) * 100) / 100;
+            participants.forEach(p => window.splitCustomValues[p] = eqPct);
+        } else if (method === 'shares') {
+            participants.forEach(p => window.splitCustomValues[p] = 1);
+        }
+        renderSplitPerPersonRows();
+        updateSplitPreview();
+    };
+
+    function renderSplitPerPersonRows() {
+        const container = document.getElementById('split-per-person-rows');
+        if (!container) return;
+        if (window.splitMethod === 'equal') {
+            container.innerHTML = '';
+            return;
+        }
+        const participants = Array.from(window.selectedSplitMembers);
+        if (!participants.length) {
+            container.innerHTML = '';
+            return;
+        }
+        const suffix = window.splitMethod === 'exact' ? '₹' : (window.splitMethod === 'percent' ? '%' : '×');
+        const step = window.splitMethod === 'shares' ? '1' : '0.01';
+        container.innerHTML = participants.map(name => {
+            const label = name === 'ME' ? 'Me (Admin)' : name;
+            const rawVal = window.splitCustomValues[name] ?? '';
+            return `
+                <div class="split-row">
+                    <span class="split-row-name">${escapeHtml(label)}</span>
+                    <div class="split-row-input-wrap">
+                        <input type="number" class="split-row-input" min="0" step="${step}" inputmode="decimal"
+                            value="${escapeHtml(rawVal)}" placeholder="0"
+                            oninput="onSplitRowInput(${jsStr(name)}, this.value)">
+                        <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); width:14px;">${suffix}</span>
+                        <span class="split-row-calc" data-split-calc="${escapeHtml(name)}">₹0</span>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    window.onSplitRowInput = function(name, value) {
+        window.splitCustomValues[name] = value === '' ? '' : (parseFloat(value) || 0);
+        updateSplitPreview();
+    };
+
+    function computeSplitShares() {
+        const total = parseFloat(document.getElementById('debt-amount').value) || 0;
+        const participants = Array.from(window.selectedSplitMembers);
+        const shares = {};
+        if (!participants.length || total <= 0) return { valid: false, total, participants, shares, message: participants.length ? `Enter total bill amount (${participants.length} selected)` : 'Select at least 1 participant' };
+
+        if (window.splitMethod === 'equal') {
+            const base = Math.floor((total / participants.length) * 100) / 100;
+            let assigned = 0;
+            participants.forEach((p, idx) => {
+                const val = idx === participants.length - 1 ? Math.round((total - assigned) * 100) / 100 : base;
+                shares[p] = val;
+                assigned += val;
+            });
+            return { valid: true, total, participants, shares, message: `Each person pays ₹${(Math.round((total / participants.length) * 100) / 100).toLocaleString('en-IN')} (${participants.length} people)` };
+        }
+
+        if (window.splitMethod === 'exact') {
+            let sum = 0;
+            participants.forEach(p => {
+                const v = parseFloat(window.splitCustomValues[p]) || 0;
+                shares[p] = Math.round(v * 100) / 100;
+                sum += shares[p];
+            });
+            sum = Math.round(sum * 100) / 100;
+            const diff = Math.round((total - sum) * 100) / 100;
+            if (Math.abs(diff) <= 0.05) {
+                return { valid: true, total, participants, shares, message: `Exact amounts matched ✓ (₹${sum.toLocaleString('en-IN')})` };
+            }
+            const dir = diff > 0 ? `₹${diff.toLocaleString('en-IN')} remaining to assign` : `₹${Math.abs(diff).toLocaleString('en-IN')} over total bill`;
+            return { valid: false, total, participants, shares, message: dir };
+        }
+
+        if (window.splitMethod === 'percent') {
+            let pctSum = 0;
+            participants.forEach(p => {
+                const pct = parseFloat(window.splitCustomValues[p]) || 0;
+                pctSum += pct;
+                shares[p] = Math.round((total * (pct / 100)) * 100) / 100;
+            });
+            pctSum = Math.round(pctSum * 100) / 100;
+            const diffPct = Math.round((100 - pctSum) * 100) / 100;
+            if (Math.abs(diffPct) <= 0.05) {
+                return { valid: true, total, participants, shares, message: `100% allocated ✓` };
+            }
+            const dir = diffPct > 0 ? `${diffPct}% remaining (total ${pctSum}% / 100%)` : `${Math.abs(diffPct)}% over 100%`;
+            return { valid: false, total, participants, shares, message: dir };
+        }
+
+        // shares mode
+        let weightSum = 0;
+        participants.forEach(p => { weightSum += Math.max(0, parseFloat(window.splitCustomValues[p]) || 0); });
+        if (weightSum <= 0) {
+            participants.forEach(p => shares[p] = 0);
+            return { valid: false, total, participants, shares, message: 'Enter at least 1 share total' };
+        }
+        let assigned = 0;
+        participants.forEach((p, idx) => {
+            const w = Math.max(0, parseFloat(window.splitCustomValues[p]) || 0);
+            const val = idx === participants.length - 1 ? Math.round((total - assigned) * 100) / 100 : Math.round((total * (w / weightSum)) * 100) / 100;
+            shares[p] = val;
+            assigned += val;
+        });
+        const perShare = Math.round((total / weightSum) * 100) / 100;
+        return { valid: true, total, participants, shares, message: `${weightSum} total shares • 1 share = ₹${perShare.toLocaleString('en-IN')}` };
+    }
+
     window.updateSplitPreview = function() {
         const box = document.getElementById('split-preview-box');
         if (!box) return;
-        const amt = parseFloat(document.getElementById('debt-amount').value) || 0;
-        const count = window.selectedSplitMembers.size;
-        if (count === 0) { box.innerText = 'Select at least 1 participant'; return; }
-        if (amt <= 0) { box.innerText = `Splitting equally among ${count} people`; return; }
-        const share = Math.round((amt / count) * 100) / 100;
-        box.innerText = `Each person pays ₹${share.toLocaleString('en-IN')} (${count} people)`;
+        const result = computeSplitShares();
+        box.innerText = result.message;
+        box.classList.remove('ok', 'err');
+        if (result.total > 0 && result.participants.length > 0) {
+            box.classList.add(result.valid ? 'ok' : 'err');
+        }
+        document.querySelectorAll('[data-split-calc]').forEach(el => {
+            const name = el.getAttribute('data-split-calc');
+            const val = result.shares[name] || 0;
+            el.innerText = `₹${val.toLocaleString('en-IN')}`;
+        });
     };
 
     window.executeSplitBill = async function() {
-        const total = parseFloat(document.getElementById('debt-amount').value);
+        const result = computeSplitShares();
         const payer = document.getElementById('split-payer').value;
         const date = document.getElementById('debt-date').value;
         const acc = document.getElementById('debt-account').value;
         const rawNote = document.getElementById('debt-note').value.trim() || 'Group Split';
-        const participants = Array.from(window.selectedSplitMembers);
 
-        if (!total || total <= 0) return showToast("Enter total bill amount", "error");
-        if (participants.length < 1) return showToast("Select participants", "error");
+        if (!result.total || result.total <= 0) return showToast("Enter total bill amount", "error");
+        if (!result.valid) return showToast(result.message, "error");
 
-        const share = Math.round((total / participants.length) * 100) / 100;
         const dateStr = new Date(date).toLocaleDateString('en-IN');
-        const noteTag = `${rawNote} (Split ₹${total} ÷ ${participants.length})`;
+        const modeTag = window.splitMethod === 'equal' ? `÷ ${result.participants.length}` : window.splitMethod.toUpperCase();
+        const noteTag = `${rawNote} (Split ₹${result.total} • ${modeTag})`;
         let entriesCreated = 0;
 
         if (payer === 'ME') {
-            // I paid the full bill -> log personal share or full cashflow expense, and each friend owes me their share
-            for (const p of participants) {
+            for (const p of result.participants) {
                 if (p === 'ME') continue;
+                const amt = result.shares[p] || 0;
+                if (amt <= 0) continue;
                 await addDoc(collection(db, getCol("transactions")), {
-                    person: p, amount: share, type: 'given', note: noteTag, account: acc, dateStr, rawDate: date, timestamp: Date.now() + entriesCreated
+                    person: p, amount: amt, type: 'given', note: noteTag, account: acc, dateStr, rawDate: date, timestamp: Date.now() + entriesCreated
                 });
                 entriesCreated++;
             }
-            if (entriesCreated === 0) return showToast("Select at least one friend to split with!", "error");
-            // Note: Deduct my own share from Cashflow if I'm included
-            if (window.selectedSplitMembers.has('ME')) {
+            const myShare = result.shares['ME'] || 0;
+            if (window.selectedSplitMembers.has('ME') && myShare > 0) {
                 await addDoc(collection(db, getCol("expenses")), {
-                    amount: share, note: `${rawNote} (My share)`, category: 'Food & Dining', account: acc, dateStr, rawDate: date, timestamp: Date.now()
+                    amount: myShare, note: `${rawNote} (My share)`, category: 'Food & Dining', account: acc, dateStr, rawDate: date, timestamp: Date.now()
                 });
             }
+            if (entriesCreated === 0 && !(window.selectedSplitMembers.has('ME') && myShare > 0)) {
+                return showToast("No non-zero shares to record", "error");
+            }
         } else {
-            // A friend paid -> if ME is in participants, I owe that friend `share`
-            if (!window.selectedSplitMembers.has('ME')) return showToast("Include 'Me' when a friend pays for you", "error");
+            const myShare = result.shares['ME'] || 0;
+            if (!window.selectedSplitMembers.has('ME') || myShare <= 0) {
+                return showToast("Your share must be > ₹0 when a friend paid", "error");
+            }
             await addDoc(collection(db, getCol("transactions")), {
-                person: payer, amount: share, type: 'received', note: noteTag, account: acc, dateStr, rawDate: date, timestamp: Date.now()
+                person: payer, amount: myShare, type: 'received', note: noteTag, account: acc, dateStr, rawDate: date, timestamp: Date.now()
             });
             entriesCreated = 1;
         }
 
-        showToast(`Split recorded (${entriesCreated} ledger update${entriesCreated > 1 ? 's' : ''})!`, "success");
+        showToast(`Split recorded (${entriesCreated} ledger update${entriesCreated !== 1 ? 's' : ''})!`, "success");
         closeSheet('sheet-debt');
     };
 
