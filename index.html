@@ -147,17 +147,18 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: calc(12px + env(safe-area-inset-top)) 18px 12px 18px;
+            padding: calc(12px + env(safe-area-inset-top)) 14px 12px 14px;
             background: var(--nav-bg);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border-bottom: 1px solid var(--border);
+            gap: 8px;
         }
-        .top-bar-left { display: flex; align-items: center; gap: 8px; }
-        .top-bar-right { display: flex; align-items: center; gap: 8px; }
+        .top-bar-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+        .top-bar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
         .brand-mark {
-            width: 32px; height: 32px; border-radius: 10px;
+            width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
             background: #090d16;
             color: white; display: flex; align-items: center; justify-content: center;
             overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12);
@@ -166,10 +167,10 @@
         .brand-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
         .pill-badge {
-            font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 20px;
+            font-size: 0.72rem; font-weight: 700; padding: 4px 9px; border-radius: 20px;
             display: inline-flex; align-items: center; gap: 4px;
             border: 1px solid var(--border); background: var(--card-bg); color: var(--text-main);
-            max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            max-width: 92px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .pill-badge.primary { background: var(--primary-light); color: var(--primary); border-color: transparent; }
 
@@ -1737,7 +1738,9 @@
         const n = document.getElementById('guest-name').value.trim();
         const p = document.getElementById('guest-pin').value.trim();
         const w = (document.getElementById('guest-workspace').value.trim() || 'malhar').toLowerCase();
-        if (!n || !p) return showToast("Enter Name and PIN", "error");
+        const isMain = (w === 'malhar' || w === 'admin');
+        if (!p) return showToast("Enter 4-digit PIN", "error");
+        if (isMain && !n) return showToast("Enter Name and PIN", "error");
         try { localStorage.setItem('auth_workspace', w); } catch(e){}
 
         try {
@@ -1750,13 +1753,26 @@
                 return showToast("Incorrect Workspace ID or Admin PIN!", "error");
             }
 
-            const cleanName = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
-            const snap = await fetchQueryWithFallback(query(collection(db, getCol("users")), where("name", "==", cleanName)));
-            const matched = snap.docs.some(d => String(d.data().pin ?? '').trim() === p);
-            if (!matched) return showToast("Incorrect Name, Workspace or PIN", "error");
+            if (n) {
+                const cleanName = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
+                const snap = await fetchQueryWithFallback(query(collection(db, getCol("users")), where("name", "==", cleanName)));
+                const matched = snap.docs.some(d => String(d.data().pin ?? '').trim() === p);
+                if (matched) {
+                    try { localStorage.setItem('auth_role', 'guest'); localStorage.setItem('auth_name', cleanName); } catch(e){}
+                    enterApp('guest', cleanName);
+                    return;
+                }
+            }
 
-            try { localStorage.setItem('auth_role', 'guest'); localStorage.setItem('auth_name', cleanName); } catch(e){}
-            enterApp('guest', cleanName);
+            if (!isMain) {
+                const okAdmin = await verifyAdminWorkspace(w, p);
+                if (okAdmin) {
+                    activateAdminSession(w);
+                    return;
+                }
+            }
+
+            return showToast("Incorrect Name, Workspace or PIN", "error");
         } catch (err) {
             console.error('Login error:', err);
             showToast("Login failed: check internet connection", "error");
