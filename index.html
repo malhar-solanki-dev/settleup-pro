@@ -706,9 +706,12 @@
             <span id="workspace-badge" class="pill-badge">Malhar</span>
             <span id="user-badge" class="pill-badge primary">Admin</span>
         </div>
-        <div class="top-bar-right">
+        <div class="top-bar-right" style="gap:6px;">
             <button id="btn-install-app" onclick="installApp()" class="btn-outline-pill" style="display:none; background:var(--primary); color:white; border:none;">
                 <i class="fa-solid fa-cloud-arrow-down"></i>
+            </button>
+            <button class="icon-btn" onclick="openWorkspacesMonitor()" id="btn-super-workspaces" title="Workspaces Directory" style="display:none; color:var(--primary); border-color:rgba(99,102,241,0.35);">
+                <i class="fa-solid fa-layer-group"></i>
             </button>
             <button class="icon-btn" onclick="togglePrivacyMode()" id="btn-privacy-eye" title="Hide / Show Balances">
                 <i class="fa-solid fa-eye"></i>
@@ -1306,6 +1309,44 @@
     </div>
 </div>
 
+<!-- 6B. MODAL: SUPER ADMIN WORKSPACES MONITOR (Main 'malhar' Admin Only) -->
+<div id="workspaces-monitor-modal" class="sheet-overlay" onclick="if(event.target===this) closeSheet('workspaces-monitor-modal')">
+    <div class="sheet-panel" style="max-width:480px;">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+            <h2 class="sheet-title"><i class="fa-solid fa-layer-group" style="color:var(--primary);"></i> Workspaces Monitor</h2>
+            <button class="sheet-close" onclick="closeSheet('workspaces-monitor-modal')">&times;</button>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;">
+            <div style="background:var(--card-sub); border:1px solid var(--border); border-radius:12px; padding:10px; text-align:center;">
+                <div style="font-size:0.65rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Total Created</div>
+                <div id="ws-stat-total" style="font-size:1.15rem; font-weight:800; margin-top:2px;">-</div>
+            </div>
+            <div style="background:var(--success-light); border:1px solid rgba(16,185,129,0.25); border-radius:12px; padding:10px; text-align:center;">
+                <div style="font-size:0.65rem; font-weight:700; color:var(--success); text-transform:uppercase;">Active</div>
+                <div id="ws-stat-active" style="font-size:1.15rem; font-weight:800; color:var(--success); margin-top:2px;">-</div>
+            </div>
+            <div style="background:var(--card-sub); border:1px solid var(--border); border-radius:12px; padding:10px; text-align:center;">
+                <div style="font-size:0.65rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Unused</div>
+                <div id="ws-stat-unused" style="font-size:1.15rem; font-weight:800; color:var(--text-muted); margin-top:2px;">-</div>
+            </div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;">
+            <div style="display:flex; gap:6px;">
+                <button type="button" class="filter-chip active" data-ws-filter="all" onclick="setWsMonitorFilter('all')">All</button>
+                <button type="button" class="filter-chip" data-ws-filter="active" onclick="setWsMonitorFilter('active')">Active</button>
+                <button type="button" class="filter-chip" data-ws-filter="unused" onclick="setWsMonitorFilter('unused')">Unused</button>
+            </div>
+            <button type="button" class="btn-outline-pill" onclick="loadWorkspacesMonitor(true)" id="ws-refresh-btn">
+                <i class="fa-solid fa-rotate-right"></i> Refresh
+            </button>
+        </div>
+        <div id="ws-monitor-list" style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;">
+            <div style="text-align:center; padding:24px; color:var(--text-muted); font-size:0.85rem;">Loading workspaces...</div>
+        </div>
+    </div>
+</div>
+
 <!-- 7. GENERIC CUSTOM DIALOG MODAL (Replaces all prompt() & confirm()) -->
 <div id="custom-dialog-modal" class="sheet-overlay" onclick="if(event.target===this) closeCustomDialog()">
     <div class="sheet-panel" style="max-width:400px;">
@@ -1325,7 +1366,7 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, updateDoc, setDoc, onSnapshot, query, orderBy, deleteDoc, doc, getDocs, getDocsFromServer, where, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, setDoc, onSnapshot, query, orderBy, deleteDoc, doc, getDocs, getDocsFromServer, getCountFromServer, where, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
 
     const firebaseConfig = {
         apiKey: "AIzaSyBe4Hudm7e9Eb2qTmc8BBMdlvmgsEAei4s",
@@ -1792,6 +1833,11 @@
         const bottomNav = document.getElementById('bottom-nav');
 
         if (role === 'admin') {
+            const curW = (localStorage.getItem('auth_workspace') || 'malhar').toLowerCase();
+            const isMainSuperAdmin = (curW === 'malhar' || curW === 'admin');
+            const superBtn = document.getElementById('btn-super-workspaces');
+            if (superBtn) superBtn.style.display = isMainSuperAdmin ? 'inline-flex' : 'none';
+
             bottomNav.style.display = 'flex';
             fab.style.display = 'flex';
             fab.classList.remove('guest-mode');
@@ -1803,6 +1849,8 @@
             document.getElementById('debt-skeleton').style.display = 'block';
             switchTab('wallets');
         } else {
+            const superBtn = document.getElementById('btn-super-workspaces');
+            if (superBtn) superBtn.style.display = 'none';
             bottomNav.style.display = 'none';
             fab.style.display = 'flex';
             fab.classList.add('guest-mode');
@@ -1815,6 +1863,145 @@
             document.getElementById('debt-skeleton').style.display = 'block';
             switchTab('debt');
         }
+    }
+
+    // --- SUPER ADMIN WORKSPACES MONITOR (Main 'malhar' Admin Only) ---
+    window.wsMonitorData = [];
+    window.wsMonitorFilter = 'all';
+
+    async function safeCollectionCount(colName) {
+        try {
+            const snap = await getCountFromServer(collection(db, colName));
+            return snap.data().count || 0;
+        } catch (err) {
+            try {
+                const docsSnap = await getDocs(collection(db, colName));
+                return docsSnap.size || 0;
+            } catch (e) {
+                return 0;
+            }
+        }
+    }
+
+    window.openWorkspacesMonitor = function() {
+        const curW = (localStorage.getItem('auth_workspace') || 'malhar').toLowerCase();
+        const role = localStorage.getItem('auth_role');
+        if (role !== 'admin' || (curW !== 'malhar' && curW !== 'admin')) {
+            return showToast("Main admin access required", "error");
+        }
+        openSheet('workspaces-monitor-modal');
+        loadWorkspacesMonitor();
+    };
+
+    window.setWsMonitorFilter = function(filter) {
+        window.wsMonitorFilter = filter;
+        document.querySelectorAll('[data-ws-filter]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.wsFilter === filter);
+        });
+        renderWorkspacesMonitorList();
+    };
+
+    window.loadWorkspacesMonitor = async function(showToastOnDone = false) {
+        const listEl = document.getElementById('ws-monitor-list');
+        if (listEl) listEl.innerHTML = '<div style="text-align:center; padding:24px; color:var(--text-muted); font-size:0.85rem;"><i class="fa-solid fa-spinner fa-spin"></i> Checking live workspace usage...</div>';
+
+        try {
+            const snap = await fetchQueryWithFallback(collection(db, "global_admins"));
+            const byId = new Map();
+            snap.docs.forEach(d => {
+                const data = d.data() || {};
+                const id = String(data.id || '').trim().toLowerCase();
+                if (!id || id === 'malhar' || id === 'admin') return;
+                const prev = byId.get(id);
+                if (!prev || (data.timestamp || 0) > (prev.timestamp || 0)) {
+                    byId.set(id, { id, timestamp: data.timestamp || 0 });
+                }
+            });
+
+            const workspaces = Array.from(byId.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            const enriched = await Promise.all(workspaces.map(async ws => {
+                const w = ws.id;
+                const [wallets, expenses, incomes, transfers, recurring, users, txs, groups, gExps] = await Promise.all([
+                    safeCollectionCount(`${w}_accounts`),
+                    safeCollectionCount(`${w}_expenses`),
+                    safeCollectionCount(`${w}_incomes`),
+                    safeCollectionCount(`${w}_transfers`),
+                    safeCollectionCount(`${w}_recurring`),
+                    safeCollectionCount(`${w}_users`),
+                    safeCollectionCount(`${w}_transactions`),
+                    safeCollectionCount(`${w}_groups`),
+                    safeCollectionCount(`${w}_group_expenses`)
+                ]);
+                const cashflowCount = expenses + incomes + transfers + recurring;
+                const settleCount = users + txs;
+                const groupCount = groups + gExps;
+                const totalRecords = wallets + cashflowCount + settleCount + groupCount;
+                return {
+                    id: w,
+                    timestamp: ws.timestamp,
+                    wallets,
+                    cashflowCount,
+                    settleCount,
+                    groupCount,
+                    totalRecords,
+                    isActive: totalRecords > 0
+                };
+            }));
+
+            window.wsMonitorData = enriched;
+            const total = enriched.length;
+            const activeCount = enriched.filter(x => x.isActive).length;
+            document.getElementById('ws-stat-total').innerText = total;
+            document.getElementById('ws-stat-active').innerText = activeCount;
+            document.getElementById('ws-stat-unused').innerText = total - activeCount;
+
+            renderWorkspacesMonitorList();
+            if (showToastOnDone) showToast(`Synced ${total} workspace(s)`, "success");
+        } catch (err) {
+            console.error('Workspace monitor error:', err);
+            if (listEl) listEl.innerHTML = '<div style="text-align:center; padding:24px; color:var(--danger); font-size:0.85rem;">Could not load workspaces. Check connection.</div>';
+        }
+    };
+
+    function renderWorkspacesMonitorList() {
+        const listEl = document.getElementById('ws-monitor-list');
+        if (!listEl) return;
+        const filter = window.wsMonitorFilter || 'all';
+        const items = (window.wsMonitorData || []).filter(ws => {
+            if (filter === 'active') return ws.isActive;
+            if (filter === 'unused') return !ws.isActive;
+            return true;
+        });
+
+        if (!items.length) {
+            listEl.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted); font-size:0.85rem;">No ${filter === 'all' ? '' : filter + ' '}workspaces found.</div>`;
+            return;
+        }
+
+        listEl.innerHTML = items.map(ws => {
+            const dt = ws.timestamp ? new Date(ws.timestamp).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Unknown date';
+            const badgeStyle = ws.isActive
+                ? 'background:var(--success-light); color:var(--success); border:1px solid rgba(16,185,129,0.3);'
+                : 'background:var(--card-bg); color:var(--text-muted); border:1px solid var(--border);';
+            const badgeLabel = ws.isActive ? `Active • ${ws.totalRecords} entries` : 'Unused / Empty';
+            return `
+                <div style="background:var(--card-sub); border:1px solid var(--border); border-radius:14px; padding:12px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+                        <div>
+                            <div style="font-weight:800; font-size:0.95rem; color:var(--text-main);">${escapeHtml(ws.id)}</div>
+                            <div style="font-size:0.72rem; color:var(--text-muted);">Created: ${escapeHtml(dt)}</div>
+                        </div>
+                        <span style="font-size:0.72rem; font-weight:700; padding:4px 10px; border-radius:999px; ${badgeStyle}">${badgeLabel}</span>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; font-size:0.72rem; color:var(--text-muted);">
+                        <span style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:3px 8px;">🏦 Wallets: <b>${ws.wallets}</b></span>
+                        <span style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:3px 8px;">📊 Cashflow: <b>${ws.cashflowCount}</b></span>
+                        <span style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:3px 8px;">🤝 SettleUp: <b>${ws.settleCount}</b></span>
+                        <span style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:3px 8px;">👥 Groups: <b>${ws.groupCount}</b></span>
+                    </div>
+                </div>
+            `;
+        }).join('');
     }
 
     window.switchTab = function(tab) {
