@@ -1,0 +1,2 @@
+/.well-known/assetlinks.json  /well_known/assetlinks.json  200!
+/.well-known/*                /well_known/:splat            200!
