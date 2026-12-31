@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" id="meta-theme-color" content="#0B0F19">
     <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="SettleUp">
@@ -156,10 +158,12 @@
 
         .brand-mark {
             width: 32px; height: 32px; border-radius: 10px;
-            background: linear-gradient(135deg, #4F46E5, #7C3AED);
+            background: #090d16;
             color: white; display: flex; align-items: center; justify-content: center;
-            font-size: 0.9rem; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+            overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12);
+            font-size: 0.9rem; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
         }
+        .brand-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
         .pill-badge {
             font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 20px;
@@ -660,8 +664,8 @@
         <i class="fa-solid fa-lock"></i>
     </button>
 
-    <div class="brand-mark" style="width:56px; height:56px; font-size:1.5rem; margin: 0 auto 14px auto; border-radius:18px;">
-        <i class="fa-solid fa-handshake"></i>
+    <div class="brand-mark" style="width:60px; height:60px; margin: 0 auto 14px auto; border-radius:18px;">
+        <img src="icon-192.png" alt="SettleUp Pro">
     </div>
     <h1 style="margin:0 0 4px 0; font-size:1.5rem; font-weight:800;">SettleUp Pro</h1>
     <p style="color:var(--text-muted); font-size:0.88rem; margin:0 0 24px 0;">Sign in with your Workspace &amp; PIN</p>
@@ -698,7 +702,7 @@
 <div id="app-container">
     <div class="top-bar">
         <div class="top-bar-left">
-            <div class="brand-mark"><i class="fa-solid fa-handshake"></i></div>
+            <div class="brand-mark"><img src="icon-192.png" alt="SettleUp Pro"></div>
             <span id="workspace-badge" class="pill-badge">Malhar</span>
             <span id="user-badge" class="pill-badge primary">Admin</span>
         </div>
