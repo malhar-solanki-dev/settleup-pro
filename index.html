@@ -1120,14 +1120,15 @@
         <div style="background:var(--card-sub); padding:12px; border-radius:14px; border:1px solid var(--border);">
             <div style="font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px;">Add New Account</div>
             <input type="text" id="new-account-name" placeholder="Account Name (e.g. HDFC, ICICI Card)" style="margin-bottom:8px;">
-            <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <div style="display:flex; gap:8px; margin-bottom:8px;">
                 <select id="new-account-type" style="flex:1;">
                     <option value="bank">Bank Account</option>
                     <option value="cash">Cash in Hand</option>
                     <option value="credit_card">Credit Card (Debt)</option>
                 </select>
-                <input type="number" id="new-account-safetynet" placeholder="Safety Net ₹" style="flex:1;">
+                <input type="number" id="new-account-opening" placeholder="Opening ₹" style="flex:1;" inputmode="decimal">
             </div>
+            <input type="number" id="new-account-safetynet" placeholder="Min Balance Safety Net ₹ (Optional)" style="margin-bottom:10px;" inputmode="decimal">
             <button onclick="addBankAccount()" class="btn-action" style="background:var(--primary);">
                 <i class="fa-solid fa-plus"></i> Add Account
             </button>
@@ -2147,7 +2148,7 @@
         if (!window.bankAccountsData || !window.incomesData || !window.expenseData || !window.transfersData || !window.debtData) return;
 
         const balances = {};
-        window.bankAccountsData.forEach(a => balances[a.name] = 0);
+        window.bankAccountsData.forEach(a => balances[a.name] = parseFloat(a.startingBalance) || 0);
         window.incomesData.forEach(inc => { if (balances[inc.account] !== undefined) balances[inc.account] += inc.amount; });
         window.expenseData.forEach(exp => { if (balances[exp.account] !== undefined) balances[exp.account] -= exp.amount; });
         window.transfersData.forEach(t => {
@@ -2204,10 +2205,13 @@
                 const isLow = safetyNet > 0 && b < safetyNet && type !== 'credit_card';
 
                 grid.innerHTML += `
-                    <div class="wallet-card" style="border-top: 3px solid ${color};">
+                    <div class="wallet-card" onclick="reconcileWalletBalance('${acc.id}')" title="Tap to adjust / reconcile balance" style="border-top: 3px solid ${color}; cursor:pointer;">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
                             <span style="font-size:0.68rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;"><i class="fa-solid ${icon}" style="color:${color};"></i> ${typeLabel}</span>
-                            ${isLow ? '<span style="font-size:0.62rem; color:var(--danger); font-weight:800;"><i class="fa-solid fa-triangle-exclamation"></i> LOW</span>' : ''}
+                            <span style="display:inline-flex; align-items:center; gap:5px;">
+                                ${isLow ? '<span style="font-size:0.62rem; color:var(--danger); font-weight:800;"><i class="fa-solid fa-triangle-exclamation"></i> LOW</span>' : ''}
+                                <i class="fa-solid fa-pen" style="font-size:0.65rem; color:var(--text-muted); opacity:0.65;"></i>
+                            </span>
                         </div>
                         <div class="wallet-name">${escapeHtml(acc.name)}</div>
                         <div class="wallet-bal sensitive-num" style="color:${b < 0 ? 'var(--danger)' : 'var(--text-main)'};">₹${b.toLocaleString('en-IN')}</div>
@@ -2223,38 +2227,98 @@
 
     window.manageAccounts = function() {
         const list = document.getElementById('manage-accounts-list');
+        const calcs = calculateWallets() || { balances: {} };
         list.innerHTML = '';
         window.bankAccountsData.forEach(acc => {
             const type = acc.type || (acc.name.toLowerCase().includes('credit') ? 'credit_card' : (acc.name.toLowerCase().includes('cash') ? 'cash' : 'bank'));
             const typeLabel = type === 'credit_card' ? 'Card' : (type === 'cash' ? 'Cash' : 'Bank');
-            const safetyNet = acc.safetyNet ? ` • Safety Net: ₹${Number(acc.safetyNet).toLocaleString('en-IN')}` : '';
+            const bal = calcs.balances[acc.name] || 0;
+            const safetyNet = acc.safetyNet ? ` • Net: ₹${Number(acc.safetyNet).toLocaleString('en-IN')}` : '';
             list.innerHTML += `
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 6px; border-bottom:1px solid var(--border);">
                     <div>
                         <div style="font-weight:700; font-size:0.88rem;">${escapeHtml(acc.name)}</div>
-                        <div style="font-size:0.72rem; color:var(--text-muted);">${typeLabel}${safetyNet}</div>
+                        <div class="sensitive-num" style="font-size:0.72rem; color:var(--text-muted);">${typeLabel} &bull; ₹${bal.toLocaleString('en-IN')}${safetyNet}</div>
                     </div>
-                    <button class="btn-mini del" onclick="deleteBankAccount(${jsStr(acc.name)})"><i class="fa-solid fa-trash"></i></button>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn-mini" onclick="closeSheet('manage-accounts-modal'); reconcileWalletBalance('${acc.id}');" title="Adjust Balance"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn-mini del" onclick="deleteBankAccount(${jsStr(acc.name)})" title="Remove"><i class="fa-solid fa-trash"></i></button>
+                    </div>
                 </div>`;
         });
         openSheet('manage-accounts-modal');
     };
 
+    window.reconcileWalletBalance = function(accId) {
+        const acc = window.bankAccountsData.find(a => a.id === accId);
+        if (!acc) return;
+        const calcs = calculateWallets() || { balances: {} };
+        const currentBal = Math.round((calcs.balances[acc.name] || 0) * 100) / 100;
+        const currentStarting = parseFloat(acc.startingBalance) || 0;
+
+        window.updateReconcilePreview = function(valStr) {
+            const diffEl = document.getElementById('dlg-reconcile-diff');
+            if (!diffEl) return;
+            const target = parseFloat(valStr);
+            if (Number.isNaN(target)) {
+                diffEl.innerText = 'Enter a valid number';
+                return;
+            }
+            const delta = Math.round((target - currentBal) * 100) / 100;
+            const sign = delta >= 0 ? '+' : '-';
+            diffEl.innerText = `Adjustment: ${sign}₹${Math.abs(delta).toLocaleString('en-IN')} (won't alter Monthly Income/Expenses)`;
+        };
+
+        openCustomDialog({
+            title: `Set Balance: ${acc.name}`,
+            message: `Currently tracked: ₹${currentBal.toLocaleString('en-IN')}. Enter actual balance (use negative for Credit Card dues).`,
+            fieldsHtml: `
+                <div class="form-group">
+                    <label>Actual Current Balance (₹)</label>
+                    <input type="number" id="dlg-reconcile-bal" step="0.01" inputmode="decimal" value="${currentBal}" oninput="updateReconcilePreview(this.value)">
+                </div>
+                <div id="dlg-reconcile-diff" style="font-size:0.75rem; font-weight:700; color:var(--primary); margin-top:-4px;">Adjustment: +₹0 (won't alter Monthly Income/Expenses)</div>
+            `,
+            confirmText: 'Sync Balance',
+            confirmColor: 'var(--primary)',
+            onConfirm: async () => {
+                const raw = document.getElementById('dlg-reconcile-bal').value.trim();
+                const target = parseFloat(raw);
+                if (raw === '' || Number.isNaN(target)) {
+                    showToast("Enter a valid balance amount", "error");
+                    return false;
+                }
+                const delta = Math.round((target - currentBal) * 100) / 100;
+                const newStarting = Math.round((currentStarting + delta) * 100) / 100;
+                await updateDoc(doc(db, getCol("accounts"), acc.id), { startingBalance: newStarting });
+                showToast(`${acc.name} synced to ₹${target.toLocaleString('en-IN')}!`, "success");
+                return true;
+            }
+        });
+        setTimeout(() => {
+            const inp = document.getElementById('dlg-reconcile-bal');
+            if (inp) { inp.focus(); inp.select(); }
+        }, 180);
+    };
+
     window.addBankAccount = async function() {
         const input = document.getElementById('new-account-name');
         const typeSelect = document.getElementById('new-account-type');
+        const openingInput = document.getElementById('new-account-opening');
         const safetyInput = document.getElementById('new-account-safetynet');
         const name = input.value.trim();
         const type = typeSelect ? typeSelect.value : 'bank';
+        const startingBalance = openingInput && openingInput.value !== '' ? (parseFloat(openingInput.value) || 0) : 0;
         const safetyNet = safetyInput && safetyInput.value ? parseFloat(safetyInput.value) : 0;
 
         if (!name) return showToast("Enter account name", "error");
         const snap = await getDocs(query(collection(db, getCol("accounts")), where("name", "==", name)));
         if (!snap.empty) return showToast("Account already exists!", "error");
 
-        await addDoc(collection(db, getCol("accounts")), { name, type, safetyNet, timestamp: Date.now() });
+        await addDoc(collection(db, getCol("accounts")), { name, type, startingBalance, safetyNet, timestamp: Date.now() });
         showToast(`${name} added!`, "success");
         input.value = '';
+        if (openingInput) openingInput.value = '';
         if (safetyInput) safetyInput.value = '';
         setTimeout(manageAccounts, 250);
     };
