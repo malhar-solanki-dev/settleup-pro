@@ -589,6 +589,51 @@
         }
         .empty-state i { font-size: 2rem; margin-bottom: 8px; opacity: 0.5; display: block; }
 
+        /* --- PRIVACY MODE, MONTH NAV, RECURRING & GROUPS --- */
+        .privacy-mode .sensitive-num { filter: blur(8px); user-select: none; pointer-events: none; transition: filter 0.2s ease; }
+        .sensitive-num { transition: filter 0.2s ease; }
+
+        .month-nav-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            background: var(--card-bg); border: 1px solid var(--border);
+            border-radius: 14px; padding: 6px 10px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+        }
+        .month-nav-btn {
+            width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--border);
+            background: var(--card-sub); color: var(--text-main); cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem;
+        }
+        .month-nav-center { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.85rem; }
+        .pace-banner {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            background: var(--primary-light); color: var(--primary);
+            border-radius: 13px; padding: 9px 13px; font-size: 0.76rem; font-weight: 700; margin-bottom: 14px;
+        }
+        .pace-banner.warn { background: var(--danger-light); color: var(--danger); }
+        .pace-banner.ok { background: var(--success-light); color: var(--success); }
+
+        .rec-item {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 9px 10px; background: var(--card-sub); border: 1px solid var(--border);
+            border-radius: 12px; margin-bottom: 7px;
+        }
+        .rec-badge { font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 8px; background: var(--primary-light); color: var(--primary); }
+        .rec-badge.paid { background: var(--success-light); color: var(--success); }
+
+        .simplified-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 10px 12px; border-radius: 13px; background: var(--card-sub);
+            border: 1px solid var(--border); margin-bottom: 8px; text-align: left;
+        }
+        .btn-wa {
+            background: rgba(34, 197, 94, 0.14); color: #16A34A;
+            border: 1px solid rgba(34, 197, 94, 0.35); border-radius: 10px;
+            padding: 6px 11px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 5px; font-family: inherit;
+        }
+        [data-theme="dark"] .btn-wa { color: #4ADE80; }
+        .btn-wa:hover { background: #16A34A; color: white; }
+
         /* --- TOASTS --- */
         #toast-container { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; width: max-content; max-width: 90vw; pointer-events: none; }
         .toast {
@@ -661,6 +706,9 @@
             <button id="btn-install-app" onclick="installApp()" class="btn-outline-pill" style="display:none; background:var(--primary); color:white; border:none;">
                 <i class="fa-solid fa-cloud-arrow-down"></i>
             </button>
+            <button class="icon-btn" onclick="togglePrivacyMode()" id="btn-privacy-eye" title="Hide / Show Balances">
+                <i class="fa-solid fa-eye"></i>
+            </button>
             <button class="icon-btn" onclick="toggleTheme()" id="btn-theme-app" title="Toggle Dark/Light Mode">
                 <i class="fa-solid fa-sun"></i>
             </button>
@@ -684,15 +732,15 @@
 
         <div class="hero-card">
             <div class="hero-label">Total Net Worth</div>
-            <div class="hero-balance" id="netWorthDisplay">₹0</div>
+            <div class="hero-balance sensitive-num" id="netWorthDisplay">₹0</div>
             <div class="hero-metrics">
                 <div class="hero-metric-pill">
                     <div class="hero-metric-label">Liquid Assets</div>
-                    <div class="hero-metric-val" id="liquidAssetsDisplay">₹0</div>
+                    <div class="hero-metric-val sensitive-num" id="liquidAssetsDisplay">₹0</div>
                 </div>
                 <div class="hero-metric-pill">
                     <div class="hero-metric-label">Card Dues / Debt</div>
-                    <div class="hero-metric-val" id="liabilitiesDisplay">₹0</div>
+                    <div class="hero-metric-val sensitive-num" id="liabilitiesDisplay">₹0</div>
                 </div>
             </div>
             <div class="hero-actions">
@@ -720,14 +768,25 @@
             </button>
         </div>
 
+        <div class="month-nav-bar">
+            <button class="month-nav-btn" onclick="stepCashflowMonth(-1)" title="Previous Month"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="month-nav-center">
+                <span id="cf-month-label">Current Month</span>
+                <button class="filter-chip" id="btn-cf-alltime" onclick="toggleCashflowAllTime()" style="padding:3px 9px; font-size:0.68rem;">All Time</button>
+            </div>
+            <button class="month-nav-btn" onclick="stepCashflowMonth(1)" title="Next Month"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+
+        <div id="budget-pace-banner" class="pace-banner" style="display:none;"></div>
+
         <div class="summary-grid-2">
             <div class="stat-card">
                 <div class="stat-label" style="color:var(--success);">Total Income</div>
-                <div class="stat-val" id="totalIncomeDisplay" style="color:var(--success);">₹0</div>
+                <div class="stat-val sensitive-num" id="totalIncomeDisplay" style="color:var(--success);">₹0</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label" style="color:var(--danger);">Total Expenses</div>
-                <div class="stat-val" id="totalExpenseDisplay" style="color:var(--danger);">₹0</div>
+                <div class="stat-val sensitive-num" id="totalExpenseDisplay" style="color:var(--danger);">₹0</div>
             </div>
         </div>
 
@@ -735,6 +794,19 @@
             <div style="position:relative; height:175px;">
                 <canvas id="expenseChart"></canvas>
             </div>
+        </div>
+
+        <div class="panel-card" id="recurring-bills-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div>
+                    <div style="font-weight:700; font-size:0.9rem; display:flex; align-items:center; gap:6px;">
+                        <i class="fa-solid fa-repeat" style="color:var(--transfer);"></i> Recurring Bills &amp; EMIs
+                    </div>
+                    <div style="font-size:0.72rem; color:var(--text-muted);" id="recurring-total-sub">Fixed monthly commitments</div>
+                </div>
+                <button class="btn-outline-pill" onclick="openRecurringSheet()"><i class="fa-solid fa-plus"></i> Add Bill</button>
+            </div>
+            <div id="recurring-bills-list"></div>
         </div>
 
         <div class="panel-card" id="spend-caps-section">
@@ -773,11 +845,14 @@
         <div class="section-top-row">
             <div>
                 <h1 class="section-title" id="debt-header-title">SettleUp Ledger</h1>
-                <p class="section-subtitle" id="debt-header-subtitle">Friends, splits &amp; UPI settlements</p>
+                <p class="section-subtitle" id="debt-header-subtitle">Friends, groups, splits &amp; UPI</p>
             </div>
             <div style="display:flex; gap:6px;">
                 <button class="btn-outline-pill" id="btn-add-friend-top" onclick="addNewPerson()">
                     <i class="fa-solid fa-user-plus" style="color:var(--primary);"></i> Friend
+                </button>
+                <button class="btn-outline-pill" id="btn-add-group-top" onclick="openCreateGroupSheet()" style="display:none;">
+                    <i class="fa-solid fa-people-group" style="color:var(--primary);"></i> Group
                 </button>
                 <button class="btn-outline-pill" onclick="exportDebtPDF()">
                     <i class="fa-solid fa-file-pdf" style="color:var(--danger);"></i> PDF
@@ -785,27 +860,41 @@
             </div>
         </div>
 
-        <!-- Visual Friends Cards Strip -->
-        <div class="friends-scroll" id="friends-strip"></div>
-
-        <!-- Keep hidden select for backward compatibility -->
-        <select id="admin-person-filter" onchange="renderDebtHistory()" style="display:none;">
-            <option value="ALL">Viewing All Persons</option>
-        </select>
-
-        <!-- Dynamic Summary / Friend Detail Hero -->
-        <div id="debt-amount-container"></div>
-
-        <div class="filter-row">
-            <span style="font-weight:700; font-size:0.9rem;">Transactions</span>
-            <div class="search-wrap">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" id="debt-search" class="search-input-compact" placeholder="Search..." oninput="renderDebtHistory()">
-            </div>
+        <!-- 1-on-1 Friends vs Groups & Trips Switcher (Admin Only) -->
+        <div class="segment-switch" id="settleup-view-switch" style="margin-bottom:12px;">
+            <button id="btn-su-friends" type="button" class="segment-btn active" onclick="setSettleUpView('friends')">1-on-1 Friends</button>
+            <button id="btn-su-groups" type="button" class="segment-btn" onclick="setSettleUpView('groups')">Groups &amp; Trips</button>
         </div>
 
-        <div id="debt-skeleton" style="display:none;"><div class="skeleton-box"></div><div class="skeleton-box"></div></div>
-        <div class="history-list" id="debt-history"></div>
+        <div id="su-friends-pane">
+            <!-- Visual Friends Cards Strip -->
+            <div class="friends-scroll" id="friends-strip"></div>
+
+            <!-- Keep hidden select for backward compatibility -->
+            <select id="admin-person-filter" onchange="renderDebtHistory()" style="display:none;">
+                <option value="ALL">Viewing All Persons</option>
+            </select>
+
+            <!-- Dynamic Summary / Friend Detail Hero -->
+            <div id="debt-amount-container"></div>
+
+            <div class="filter-row">
+                <span style="font-weight:700; font-size:0.9rem;">Transactions</span>
+                <div class="search-wrap">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="debt-search" class="search-input-compact" placeholder="Search..." oninput="renderDebtHistory()">
+                </div>
+            </div>
+
+            <div id="debt-skeleton" style="display:none;"><div class="skeleton-box"></div><div class="skeleton-box"></div></div>
+            <div class="history-list" id="debt-history"></div>
+        </div>
+
+        <div id="su-groups-pane" style="display:none;">
+            <div class="friends-scroll" id="groups-strip"></div>
+            <div id="group-detail-container"></div>
+            <div id="group-expenses-list" class="history-list"></div>
+        </div>
     </div>
 </div>
 
@@ -1043,6 +1132,133 @@
                 <i class="fa-solid fa-plus"></i> Add Account
             </button>
         </div>
+        <button onclick="exportWorkspaceBackupJSON()" class="btn-outline-pill" style="width:100%; justify-content:center; margin-top:12px; padding:10px;">
+            <i class="fa-solid fa-download" style="color:var(--success);"></i> Download Full JSON Data Backup
+        </button>
+    </div>
+</div>
+
+<!-- 4B. MODAL: ADD RECURRING BILL / EMI -->
+<div id="sheet-recurring" class="sheet-overlay" onclick="if(event.target===this) closeSheet('sheet-recurring')">
+    <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+            <h2 class="sheet-title"><i class="fa-solid fa-repeat" style="color:var(--transfer);"></i> Add Recurring Bill</h2>
+            <button class="sheet-close" onclick="closeSheet('sheet-recurring')">&times;</button>
+        </div>
+        <div class="form-group">
+            <label>Bill / Subscription Name</label>
+            <input type="text" id="rec-name" placeholder="e.g. Rent, Netflix, Wi-Fi, SIP">
+        </div>
+        <div style="display:flex; gap:10px;">
+            <div class="form-group" style="flex:1;">
+                <label>Amount (₹)</label>
+                <input type="number" id="rec-amount" min="1" placeholder="0" inputmode="decimal">
+            </div>
+            <div class="form-group" style="width:110px;">
+                <label>Due Day</label>
+                <input type="number" id="rec-day" min="1" max="31" value="1">
+            </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <div class="form-group" style="flex:1;">
+                <label>Account</label>
+                <select id="rec-account" class="account-dropdown"></select>
+            </div>
+            <div class="form-group" style="flex:1;">
+                <label>Category</label>
+                <select id="rec-category">
+                    <option>Bills &amp; Utilities</option>
+                    <option>Entertainment</option>
+                    <option>Food &amp; Dining</option>
+                    <option>Transport</option>
+                    <option>Shopping</option>
+                    <option>Other</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn-action" style="background:var(--transfer);" onclick="saveRecurringBill()">
+            <i class="fa-solid fa-check"></i> Save Monthly Bill
+        </button>
+    </div>
+</div>
+
+<!-- 4C. MODAL: CREATE GROUP -->
+<div id="sheet-create-group" class="sheet-overlay" onclick="if(event.target===this) closeSheet('sheet-create-group')">
+    <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+            <h2 class="sheet-title"><i class="fa-solid fa-people-group" style="color:var(--primary);"></i> Create Group / Trip</h2>
+            <button class="sheet-close" onclick="closeSheet('sheet-create-group')">&times;</button>
+        </div>
+        <div class="form-group">
+            <label>Group Name</label>
+            <input type="text" id="grp-name" placeholder="e.g. Goa Trip, Flat 302, Office Lunch">
+        </div>
+        <div class="form-group">
+            <label>Select Group Members</label>
+            <div class="split-members-list" id="grp-create-members"></div>
+        </div>
+        <button class="btn-login" onclick="saveNewGroup()" style="margin-top:8px;">Create Group</button>
+    </div>
+</div>
+
+<!-- 4D. MODAL: ADD / EDIT GROUP EXPENSE (Single/Multi-Payer + Equal/Exact/%/Shares) -->
+<div id="sheet-group-expense" class="sheet-overlay" onclick="if(event.target===this) closeSheet('sheet-group-expense')">
+    <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+            <h2 class="sheet-title" id="gexp-sheet-title"><i class="fa-solid fa-receipt" style="color:var(--primary);"></i> Add Group Expense</h2>
+            <button class="sheet-close" onclick="closeSheet('sheet-group-expense')">&times;</button>
+        </div>
+        <input type="hidden" id="gexp-edit-id" value="">
+
+        <div style="display:flex; gap:10px;">
+            <div class="form-group" style="flex:1;">
+                <label>Total Bill (₹)</label>
+                <input type="number" id="gexp-amount" min="1" placeholder="0" inputmode="decimal" oninput="updateGroupExpensePreviews()">
+            </div>
+            <div class="form-group" style="width:140px;">
+                <label>Date</label>
+                <input type="date" id="gexp-date">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Description</label>
+            <input type="text" id="gexp-note" placeholder="e.g. Hotel, Dinner, Cab">
+        </div>
+
+        <div class="form-group">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <label style="margin:0;">Paid By</label>
+                <button type="button" class="filter-chip" id="btn-toggle-multipayer" onclick="toggleGroupMultiPayer()" style="font-size:0.7rem; padding:3px 9px;">Multiple Payers</button>
+            </div>
+            <select id="gexp-single-payer" onchange="updateGroupExpensePreviews()"></select>
+            <div id="gexp-multi-payers" style="display:none; margin-top:8px;"></div>
+            <div id="gexp-payer-status" style="font-size:0.74rem; font-weight:700; margin-top:4px; display:none;"></div>
+        </div>
+
+        <div class="form-group">
+            <label>Split Between</label>
+            <div class="split-members-list" id="gexp-split-members"></div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:8px;">
+            <label>Split Method</label>
+            <div class="split-method-bar" id="gexp-method-bar">
+                <button type="button" class="split-method-btn active" data-method="equal" onclick="setGroupSplitMethod('equal')">= Equal</button>
+                <button type="button" class="split-method-btn" data-method="exact" onclick="setGroupSplitMethod('exact')">₹ Exact</button>
+                <button type="button" class="split-method-btn" data-method="percent" onclick="setGroupSplitMethod('percent')">% Pct</button>
+                <button type="button" class="split-method-btn" data-method="shares" onclick="setGroupSplitMethod('shares')">× Shares</button>
+            </div>
+        </div>
+
+        <div id="gexp-split-rows"></div>
+        <div class="split-preview-box" id="gexp-split-preview">Enter bill amount</div>
+
+        <button class="btn-login" onclick="saveGroupExpense()" style="margin-top:6px;">
+            <i class="fa-solid fa-check"></i> Save Group Expense
+        </button>
     </div>
 </div>
 
@@ -1104,7 +1320,7 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, updateDoc, onSnapshot, query, orderBy, deleteDoc, doc, getDocs, where, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, setDoc, onSnapshot, query, orderBy, deleteDoc, doc, getDocs, where, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
 
     const firebaseConfig = {
         apiKey: "AIzaSyBe4Hudm7e9Eb2qTmc8BBMdlvmgsEAei4s",
@@ -1140,12 +1356,26 @@
     window.expenseData = [];
     window.incomesData = [];
     window.transfersData = [];
+    window.recurringData = [];
+    window.groupsData = [];
+    window.groupExpensesData = [];
+    window.cloudSettings = { budgetCaps: null, upiMap: {} };
+    window.privacyMode = localStorage.getItem('settleup_privacy') === '1';
     window.currentTab = 'wallets';
     window.cfFilter = 'all';
+    window.selectedMonthKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+    window.suView = 'friends';
+    window.activeGroupId = null;
     window.debtMode = 'single';
     window.selectedSplitMembers = new Set(['ME']);
     window.splitMethod = 'equal';
     window.splitCustomValues = {};
+    window.grpCreateMembers = new Set(['ME']);
+    window.gexpMultiPayer = false;
+    window.gexpPayerValues = {};
+    window.gexpSplitMembers = new Set();
+    window.gexpSplitMethod = 'equal';
+    window.gexpSplitValues = {};
     window.dataLoaded = { accounts: false, debt: false, expenses: false };
 
     window.getCol = function(name) {
@@ -1229,6 +1459,110 @@
         if (typeof renderExpenseChart === 'function' && window.currentTab === 'cashflow') renderExpenseChart();
     }
     initTheme();
+
+    // --- PRIVACY MODE (BLUR BALANCES) ---
+    function applyPrivacyState() {
+        const shell = document.getElementById('app-container');
+        const btn = document.getElementById('btn-privacy-eye');
+        if (shell) shell.classList.toggle('privacy-mode', window.privacyMode);
+        if (btn) btn.innerHTML = window.privacyMode ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+    }
+    window.togglePrivacyMode = function() {
+        window.privacyMode = !window.privacyMode;
+        localStorage.setItem('settleup_privacy', window.privacyMode ? '1' : '0');
+        applyPrivacyState();
+        showToast(window.privacyMode ? 'Balances hidden (Privacy Mode)' : 'Balances visible', 'info');
+    };
+    applyPrivacyState();
+
+    // --- SHARED SPLIT ALLOCATION CALCULATOR ---
+    window.calculateAllocationShares = function({ total, participants, method, valuesMap }) {
+        const shares = {};
+        if (!participants.length || total <= 0) {
+            return {
+                valid: false, total, participants, shares,
+                message: participants.length ? `Enter total amount (${participants.length} selected)` : 'Select at least 1 person'
+            };
+        }
+        if (method === 'equal') {
+            const base = Math.floor((total / participants.length) * 100) / 100;
+            let assigned = 0;
+            participants.forEach((p, idx) => {
+                const val = idx === participants.length - 1 ? Math.round((total - assigned) * 100) / 100 : base;
+                shares[p] = val;
+                assigned += val;
+            });
+            return { valid: true, total, participants, shares, message: `Each pays ₹${(Math.round((total / participants.length) * 100) / 100).toLocaleString('en-IN')} (${participants.length} people)` };
+        }
+        if (method === 'exact') {
+            let sum = 0;
+            participants.forEach(p => {
+                const v = parseFloat(valuesMap[p]) || 0;
+                shares[p] = Math.round(v * 100) / 100;
+                sum += shares[p];
+            });
+            sum = Math.round(sum * 100) / 100;
+            const diff = Math.round((total - sum) * 100) / 100;
+            if (Math.abs(diff) <= 0.05) return { valid: true, total, participants, shares, message: `Exact amounts matched ✓ (₹${sum.toLocaleString('en-IN')})` };
+            return { valid: false, total, participants, shares, message: diff > 0 ? `₹${diff.toLocaleString('en-IN')} remaining to assign` : `₹${Math.abs(diff).toLocaleString('en-IN')} over total` };
+        }
+        if (method === 'percent') {
+            let pctSum = 0;
+            participants.forEach(p => {
+                const pct = parseFloat(valuesMap[p]) || 0;
+                pctSum += pct;
+                shares[p] = Math.round((total * (pct / 100)) * 100) / 100;
+            });
+            pctSum = Math.round(pctSum * 100) / 100;
+            const diffPct = Math.round((100 - pctSum) * 100) / 100;
+            if (Math.abs(diffPct) <= 0.05) return { valid: true, total, participants, shares, message: '100% allocated ✓' };
+            return { valid: false, total, participants, shares, message: diffPct > 0 ? `${diffPct}% remaining (${pctSum}% / 100%)` : `${Math.abs(diffPct)}% over 100%` };
+        }
+        let weightSum = 0;
+        participants.forEach(p => { weightSum += Math.max(0, parseFloat(valuesMap[p]) || 0); });
+        if (weightSum <= 0) {
+            participants.forEach(p => shares[p] = 0);
+            return { valid: false, total, participants, shares, message: 'Enter at least 1 share total' };
+        }
+        let assigned = 0;
+        participants.forEach((p, idx) => {
+            const w = Math.max(0, parseFloat(valuesMap[p]) || 0);
+            const val = idx === participants.length - 1 ? Math.round((total - assigned) * 100) / 100 : Math.round((total * (w / weightSum)) * 100) / 100;
+            shares[p] = val;
+            assigned += val;
+        });
+        const perShare = Math.round((total / weightSum) * 100) / 100;
+        return { valid: true, total, participants, shares, message: `${weightSum} shares • 1 share = ₹${perShare.toLocaleString('en-IN')}` };
+    };
+
+    // --- SIMPLIFY GROUP DEBTS (MIN CASH FLOW GREEDY ENGINE) ---
+    window.simplifyGroupDebts = function(members, expenses) {
+        const net = {};
+        (members || []).forEach(m => net[m] = 0);
+        (expenses || []).forEach(exp => {
+            Object.entries(exp.payers || {}).forEach(([m, amt]) => { net[m] = (net[m] || 0) + (parseFloat(amt) || 0); });
+            Object.entries(exp.shares || {}).forEach(([m, amt]) => { net[m] = (net[m] || 0) - (parseFloat(amt) || 0); });
+        });
+        const creditors = [], debtors = [];
+        Object.entries(net).forEach(([m, bal]) => {
+            const clean = Math.round(bal * 100) / 100;
+            if (clean > 0.5) creditors.push({ name: m, amt: clean });
+            else if (clean < -0.5) debtors.push({ name: m, amt: Math.abs(clean) });
+        });
+        creditors.sort((a, b) => b.amt - a.amt);
+        debtors.sort((a, b) => b.amt - a.amt);
+        const transfers = [];
+        let i = 0, j = 0;
+        while (i < debtors.length && j < creditors.length) {
+            const pay = Math.round(Math.min(debtors[i].amt, creditors[j].amt) * 100) / 100;
+            if (pay > 0) transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: pay });
+            debtors[i].amt = Math.round((debtors[i].amt - pay) * 100) / 100;
+            creditors[j].amt = Math.round((creditors[j].amt - pay) * 100) / 100;
+            if (debtors[i].amt <= 0.5) i++;
+            if (creditors[j].amt <= 0.5) j++;
+        }
+        return { net, transfers };
+    };
 
     // --- PWA INSTALL LOGIC ---
     let deferredPrompt;
@@ -1416,7 +1750,8 @@
             fab.style.display = 'flex';
             fab.classList.remove('guest-mode');
             document.getElementById('btn-manage-accounts').style.display = 'inline-flex';
-            document.getElementById('btn-add-friend-top').style.display = 'inline-flex';
+            document.getElementById('settleup-view-switch').style.display = 'flex';
+            setSettleUpView(window.suView || 'friends');
             document.getElementById('wallets-skeleton').style.display = 'block';
             document.getElementById('cashflow-skeleton').style.display = 'block';
             document.getElementById('debt-skeleton').style.display = 'block';
@@ -1425,7 +1760,9 @@
             bottomNav.style.display = 'none';
             fab.style.display = 'flex';
             fab.classList.add('guest-mode');
+            document.getElementById('settleup-view-switch').style.display = 'none';
             document.getElementById('btn-add-friend-top').style.display = 'none';
+            document.getElementById('btn-add-group-top').style.display = 'none';
             document.getElementById('friends-strip').style.display = 'none';
             document.getElementById('debt-header-title').innerText = `${guestName} • Ledger`;
             document.getElementById('debt-header-subtitle').innerText = 'Shared balance with Admin';
@@ -1448,14 +1785,70 @@
 
     window.handleFabClick = function() {
         if (window.currentTab === 'cashflow') openCashflowSheet();
-        else if (window.currentTab === 'debt') openDebtSheet();
-        else openCashflowSheet(); // From Wallets, quick-log expense/income with 1 tap!
+        else if (window.currentTab === 'debt') {
+            if (window.suView === 'groups' && localStorage.getItem('auth_role') === 'admin') {
+                if (window.activeGroupId) openGroupExpenseSheet();
+                else openCreateGroupSheet();
+            } else {
+                openDebtSheet();
+            }
+        } else {
+            openCashflowSheet();
+        }
     };
 
-    // --- CHART & SPEND CAPS ---
+    // --- MONTH SWITCHER & PACE HELPERS ---
+    function getItemMonthKey(item) {
+        if (item.rawDate && /^\d{4}-\d{2}/.test(item.rawDate)) return item.rawDate.slice(0, 7);
+        const d = new Date(item.timestamp || Date.now());
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+    function matchesSelectedMonth(item) {
+        if (window.selectedMonthKey === 'ALL') return true;
+        return getItemMonthKey(item) === window.selectedMonthKey;
+    }
+    function updateMonthNavUI() {
+        const lbl = document.getElementById('cf-month-label');
+        const btnAll = document.getElementById('btn-cf-alltime');
+        if (btnAll) btnAll.classList.toggle('active', window.selectedMonthKey === 'ALL');
+        if (!lbl) return;
+        if (window.selectedMonthKey === 'ALL') {
+            lbl.innerText = 'All Time';
+        } else {
+            const [y, m] = window.selectedMonthKey.split('-').map(Number);
+            lbl.innerText = new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+        }
+    }
+    window.stepCashflowMonth = function(delta) {
+        if (window.selectedMonthKey === 'ALL') {
+            const now = new Date();
+            window.selectedMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        } else {
+            const [y, m] = window.selectedMonthKey.split('-').map(Number);
+            const d = new Date(y, m - 1 + delta, 1);
+            window.selectedMonthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+        renderCashflowHistory();
+        renderExpenseChart();
+        renderWallets();
+    };
+    window.toggleCashflowAllTime = function() {
+        if (window.selectedMonthKey === 'ALL') {
+            const now = new Date();
+            window.selectedMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        } else {
+            window.selectedMonthKey = 'ALL';
+        }
+        renderCashflowHistory();
+        renderExpenseChart();
+        renderWallets();
+    };
+
+    // --- CHART & CLOUD SPEND CAPS ---
     window.renderExpenseChart = function() {
         const container = document.getElementById('expense-chart-container');
-        if (!window.expenseData || window.expenseData.length === 0) {
+        const filteredExp = (window.expenseData || []).filter(matchesSelectedMonth);
+        if (!filteredExp.length) {
             if (container) container.style.display = 'none';
             return;
         }
@@ -1463,7 +1856,7 @@
 
         const ctx = document.getElementById('expenseChart').getContext('2d');
         const catTotals = {};
-        window.expenseData.forEach(d => {
+        filteredExp.forEach(d => {
             if (d.category) catTotals[d.category] = (catTotals[d.category] || 0) + d.amount;
         });
 
@@ -1488,7 +1881,14 @@
         });
     };
 
+    async function saveCloudSettings(partial) {
+        try {
+            await setDoc(doc(db, getCol("settings"), "config"), partial, { merge: true });
+        } catch(e) { console.warn('Cloud settings sync failed:', e); }
+    }
+
     window.getBudgetCaps = function() {
+        if (window.cloudSettings && window.cloudSettings.budgetCaps) return { ...DEFAULT_CAPS, ...window.cloudSettings.budgetCaps };
         const w = localStorage.getItem('auth_workspace') || 'malhar';
         try {
             const stored = localStorage.getItem('budget_caps_' + w);
@@ -1497,7 +1897,7 @@
         return { ...DEFAULT_CAPS };
     };
 
-    window.saveBudgetCapsFromModal = function() {
+    window.saveBudgetCapsFromModal = async function() {
         const w = localStorage.getItem('auth_workspace') || 'malhar';
         const caps = {};
         Object.keys(DEFAULT_CAPS).forEach(cat => {
@@ -1505,8 +1905,10 @@
             caps[cat] = inp ? (parseFloat(inp.value) || 0) : DEFAULT_CAPS[cat];
         });
         localStorage.setItem('budget_caps_' + w, JSON.stringify(caps));
+        window.cloudSettings.budgetCaps = caps;
+        await saveCloudSettings({ budgetCaps: caps });
         closeSheet('budget-caps-modal');
-        showToast("Spend caps updated!", "success");
+        showToast("Spend caps synced to cloud!", "success");
         renderSpendCaps();
     };
 
@@ -1530,17 +1932,19 @@
     window.renderSpendCaps = function() {
         const container = document.getElementById('spend-caps-list');
         const summaryContainer = document.getElementById('spend-caps-summary');
+        const paceBanner = document.getElementById('budget-pace-banner');
         if (!container) return;
 
         const caps = getBudgetCaps();
-        const now = new Date();
-        const currentMonth = now.getMonth(), currentYear = now.getFullYear();
         const spentByCat = {};
         Object.keys(caps).forEach(c => spentByCat[c] = 0);
 
+        const targetKey = window.selectedMonthKey === 'ALL'
+            ? `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
+            : window.selectedMonthKey;
+
         (window.expenseData || []).forEach(exp => {
-            const d = new Date(exp.rawDate || exp.timestamp);
-            if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
+            if (getItemMonthKey(exp) === targetKey) {
                 const cat = exp.category || 'Other';
                 spentByCat[spentByCat[cat] !== undefined ? cat : 'Other'] += exp.amount;
             }
@@ -1550,15 +1954,39 @@
         NEEDS_CATS.forEach(c => { needsSpent += spentByCat[c] || 0; needsCap += caps[c] || 0; });
         WANTS_CATS.forEach(c => { wantsSpent += spentByCat[c] || 0; wantsCap += caps[c] || 0; });
 
+        if (paceBanner) {
+            const totalCap = needsCap + wantsCap;
+            const totalSpentMonth = needsSpent + wantsSpent;
+            const now = new Date();
+            const curKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            if (targetKey === curKey && totalCap > 0) {
+                const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+                const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+                const remaining = totalCap - totalSpentMonth;
+                paceBanner.style.display = 'flex';
+                paceBanner.classList.remove('warn', 'ok');
+                if (remaining >= 0) {
+                    const perDay = Math.round(remaining / daysLeft);
+                    paceBanner.classList.add('ok');
+                    paceBanner.innerHTML = `<span><i class="fa-solid fa-gauge-high"></i> Safe daily spend: <span class="sensitive-num">₹${perDay.toLocaleString('en-IN')}/day</span></span><span>${daysLeft}d left</span>`;
+                } else {
+                    paceBanner.classList.add('warn');
+                    paceBanner.innerHTML = `<span><i class="fa-solid fa-triangle-exclamation"></i> Over monthly budget by <span class="sensitive-num">₹${Math.abs(remaining).toLocaleString('en-IN')}</span></span><span>${daysLeft}d left</span>`;
+                }
+            } else {
+                paceBanner.style.display = 'none';
+            }
+        }
+
         if (summaryContainer) {
             summaryContainer.innerHTML = `
                 <div style="flex:1; background:var(--card-sub); border:1px solid var(--border); border-radius:12px; padding:8px 10px;">
                     <div style="font-size:0.64rem; color:var(--primary); font-weight:700;">NEEDS (50%)</div>
-                    <div style="font-size:0.84rem; font-weight:800; margin-top:2px;">₹${needsSpent.toLocaleString('en-IN')} <span style="font-size:0.68rem; color:var(--text-muted); font-weight:500;">/ ₹${needsCap.toLocaleString('en-IN')}</span></div>
+                    <div class="sensitive-num" style="font-size:0.84rem; font-weight:800; margin-top:2px;">₹${needsSpent.toLocaleString('en-IN')} <span style="font-size:0.68rem; color:var(--text-muted); font-weight:500;">/ ₹${needsCap.toLocaleString('en-IN')}</span></div>
                 </div>
                 <div style="flex:1; background:var(--card-sub); border:1px solid var(--border); border-radius:12px; padding:8px 10px;">
                     <div style="font-size:0.64rem; color:var(--warning); font-weight:700;">WANTS (30%)</div>
-                    <div style="font-size:0.84rem; font-weight:800; margin-top:2px;">₹${wantsSpent.toLocaleString('en-IN')} <span style="font-size:0.68rem; color:var(--text-muted); font-weight:500;">/ ₹${wantsCap.toLocaleString('en-IN')}</span></div>
+                    <div class="sensitive-num" style="font-size:0.84rem; font-weight:800; margin-top:2px;">₹${wantsSpent.toLocaleString('en-IN')} <span style="font-size:0.68rem; color:var(--text-muted); font-weight:500;">/ ₹${wantsCap.toLocaleString('en-IN')}</span></div>
                 </div>`;
         }
 
@@ -1578,7 +2006,7 @@
                             <span style="font-weight:700; font-size:0.8rem;">${cat}</span>
                             <span style="font-size:0.62rem; padding:2px 6px; border-radius:6px; background:var(--primary-light); color:${isNeed ? 'var(--primary)' : 'var(--warning)'}; font-weight:700;">${isNeed ? '50%' : '30%'}</span>
                         </div>
-                        <div style="font-size:0.78rem; font-weight:700;">
+                        <div class="sensitive-num" style="font-size:0.78rem; font-weight:700;">
                             ${isOver ? '<span style="color:var(--danger); font-size:0.62rem; margin-right:4px; font-weight:800;">OVER</span>' : ''}
                             ₹${spent.toLocaleString('en-IN')} <span style="font-size:0.68rem; color:var(--text-muted); font-weight:400;">/ ₹${cap.toLocaleString('en-IN')}</span>
                         </div>
@@ -1602,6 +2030,18 @@
         });
 
         if (isAdmin) {
+            onSnapshot(doc(db, getCol("settings"), "config"), (snap) => {
+                if (snap.exists()) {
+                    const d = snap.data();
+                    window.cloudSettings = { budgetCaps: d.budgetCaps || null, upiMap: d.upiMap || {} };
+                    renderSpendCaps();
+                } else {
+                    const w = localStorage.getItem('auth_workspace') || 'malhar';
+                    const localCaps = localStorage.getItem('budget_caps_' + w);
+                    if (localCaps) saveCloudSettings({ budgetCaps: JSON.parse(localCaps) });
+                }
+            });
+
             onSnapshot(collection(db, getCol("accounts")), async (snap) => {
                 if (snap.empty) {
                     const defaults = ['Kotak (Salary)', 'Kotak (Personal)', 'BOB', 'Cash'];
@@ -1614,6 +2054,29 @@
                 document.getElementById('wallets-skeleton').style.display = 'none';
                 updateAccountDropdowns();
                 renderWallets();
+            });
+
+            onSnapshot(collection(db, getCol("recurring")), (snap) => {
+                window.recurringData = [];
+                snap.forEach(d => window.recurringData.push({ ...d.data(), id: d.id }));
+                window.recurringData.sort((a, b) => (a.day || 1) - (b.day || 1));
+                renderRecurringBills();
+            });
+
+            onSnapshot(collection(db, getCol("groups")), (snap) => {
+                window.groupsData = [];
+                snap.forEach(d => window.groupsData.push({ ...d.data(), id: d.id }));
+                window.groupsData.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                if (!window.activeGroupId && window.groupsData.length) window.activeGroupId = window.groupsData[0].id;
+                renderGroupsStrip();
+                renderGroupView();
+            });
+
+            onSnapshot(query(collection(db, getCol("group_expenses")), orderBy("timestamp", "desc")), (snap) => {
+                window.groupExpensesData = [];
+                snap.forEach(d => window.groupExpensesData.push({ ...d.data(), id: d.id }));
+                renderGroupsStrip();
+                renderGroupView();
             });
         }
 
@@ -1706,8 +2169,8 @@
             else { if (bal >= 0) liquidAssets += bal; else liabilities += Math.abs(bal); }
         });
 
-        let totalInc = 0; window.incomesData.forEach(i => totalInc += i.amount);
-        let totalExp = 0; window.expenseData.forEach(e => totalExp += e.amount);
+        let totalInc = 0; window.incomesData.filter(matchesSelectedMonth).forEach(i => totalInc += i.amount);
+        let totalExp = 0; window.expenseData.filter(matchesSelectedMonth).forEach(e => totalExp += e.amount);
         const elInc = document.getElementById('totalIncomeDisplay');
         const elExp = document.getElementById('totalExpenseDisplay');
         const savSub = document.getElementById('cashflow-savings-sub');
@@ -1716,6 +2179,8 @@
         if (savSub && totalInc > 0) {
             const rate = Math.round(((totalInc - totalExp) / totalInc) * 100);
             savSub.innerText = rate >= 0 ? `Net savings rate: ${rate}%` : `Spending exceeds income by ${Math.abs(rate)}%`;
+        } else if (savSub) {
+            savSub.innerText = 'Income, expenses & 50/30/20 caps';
         }
 
         return { balances, nw: liquidAssets - liabilities, liquidAssets, liabilities };
@@ -1745,7 +2210,7 @@
                             ${isLow ? '<span style="font-size:0.62rem; color:var(--danger); font-weight:800;"><i class="fa-solid fa-triangle-exclamation"></i> LOW</span>' : ''}
                         </div>
                         <div class="wallet-name">${escapeHtml(acc.name)}</div>
-                        <div class="wallet-bal" style="color:${b < 0 ? 'var(--danger)' : 'var(--text-main)'};">₹${b.toLocaleString('en-IN')}</div>
+                        <div class="wallet-bal sensitive-num" style="color:${b < 0 ? 'var(--danger)' : 'var(--text-main)'};">₹${b.toLocaleString('en-IN')}</div>
                         ${safetyNet > 0 ? `<div style="font-size:0.65rem; color:var(--text-muted); margin-top:3px;">Min: ₹${safetyNet.toLocaleString('en-IN')}</div>` : ''}
                     </div>`;
             });
@@ -1928,6 +2393,7 @@
     };
 
     function renderCashflowHistory() {
+        updateMonthNavUI();
         renderSpendCaps();
         const container = document.getElementById('cashflow-history');
         const q = (document.getElementById('cf-search')?.value || '').toLowerCase().trim();
@@ -1938,6 +2404,7 @@
             ...window.transfersData.map(t => ({ ...t, _type: 'tf', note: `Transfer to ${t.to}`, account: t.from, _icon: 'fa-money-bill-transfer', _cls: 'icon-tf', _valCls: '', _sign: '⇄' }))
         ];
         combined.sort((a, b) => b.timestamp - a.timestamp);
+        combined = combined.filter(matchesSelectedMonth);
 
         if (window.cfFilter !== 'all') combined = combined.filter(item => item._type === window.cfFilter);
         if (q) {
@@ -1950,7 +2417,7 @@
         }
 
         if (!combined.length) {
-            container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-receipt"></i>No matching cashflow records yet.</div>`;
+            container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-receipt"></i>No matching cashflow records in this period.</div>`;
             return;
         }
 
@@ -1971,13 +2438,105 @@
                         </div>
                     </div>
                     <div class="item-right">
-                        <div class="item-amount ${item._valCls}">${item._sign} ₹${item.amount.toLocaleString('en-IN')}</div>
+                        <div class="item-amount sensitive-num ${item._valCls}">${item._sign} ₹${item.amount.toLocaleString('en-IN')}</div>
                         ${editBtn}
                         <button class="btn-mini del" onclick="deleteRecord('${item.id}', '${col}')" title="Delete"><i class="fa-solid fa-trash"></i></button>
                     </div>
                 </div>`;
         });
     }
+
+    // --- RECURRING BILLS / EMIs ---
+    window.openRecurringSheet = function() {
+        document.getElementById('rec-name').value = '';
+        document.getElementById('rec-amount').value = '';
+        document.getElementById('rec-day').value = '1';
+        openSheet('sheet-recurring');
+    };
+    window.saveRecurringBill = async function() {
+        const name = document.getElementById('rec-name').value.trim();
+        const amount = parseFloat(document.getElementById('rec-amount').value);
+        const day = Math.min(31, Math.max(1, parseInt(document.getElementById('rec-day').value, 10) || 1));
+        const account = document.getElementById('rec-account').value;
+        const category = document.getElementById('rec-category').value;
+        if (!name || !amount || amount <= 0) return showToast("Enter valid bill name and amount", "error");
+
+        await addDoc(collection(db, getCol("recurring")), { name, amount, day, account, category, lastPaidMonth: '', timestamp: Date.now() });
+        showToast("Recurring bill saved!", "success");
+        closeSheet('sheet-recurring');
+    };
+    window.logRecurringPaid = async function(id) {
+        const bill = window.recurringData.find(r => r.id === id);
+        if (!bill) return;
+        const now = new Date();
+        const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const rawDate = now.toISOString().split('T')[0];
+        const dateStr = now.toLocaleDateString('en-IN');
+
+        await addDoc(collection(db, getCol("expenses")), {
+            amount: bill.amount, note: `${bill.name} (Recurring)`, category: bill.category || 'Bills & Utilities',
+            account: bill.account || (window.bankAccountsData[0]?.name || 'Cash'), dateStr, rawDate, timestamp: Date.now()
+        });
+        await updateDoc(doc(db, getCol("recurring"), id), { lastPaidMonth: curMonth });
+        showToast(`${bill.name} logged for this month!`, "success");
+    };
+    function renderRecurringBills() {
+        const listEl = document.getElementById('recurring-bills-list');
+        const subEl = document.getElementById('recurring-total-sub');
+        if (!listEl) return;
+        const total = window.recurringData.reduce((acc, r) => acc + (parseFloat(r.amount) || 0), 0);
+        if (subEl) subEl.innerHTML = window.recurringData.length ? `Fixed total: <span class="sensitive-num">₹${total.toLocaleString('en-IN')}/mo</span>` : 'Track Rent, EMIs, Wi-Fi &amp; OTT';
+        if (!window.recurringData.length) {
+            listEl.innerHTML = `<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:8px 0;">No recurring bills yet.</div>`;
+            return;
+        }
+        const now = new Date();
+        const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        listEl.innerHTML = window.recurringData.map(r => {
+            const paidThisMonth = r.lastPaidMonth === curMonth;
+            return `
+                <div class="rec-item">
+                    <div>
+                        <div style="font-weight:700; font-size:0.84rem;">${escapeHtml(r.name)} <span class="rec-badge ${paidThisMonth ? 'paid' : ''}">${paidThisMonth ? 'Paid ✓' : 'Day ' + r.day}</span></div>
+                        <div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(r.category)} &bull; ${escapeHtml(r.account || 'Cash')}</div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <span class="sensitive-num" style="font-weight:800; font-size:0.85rem;">₹${Number(r.amount).toLocaleString('en-IN')}</span>
+                        ${!paidThisMonth ? `<button class="btn-outline-pill" style="padding:4px 9px; font-size:0.7rem; color:var(--success); border-color:rgba(16,185,129,0.4);" onclick="logRecurringPaid('${r.id}')">Log Paid</button>` : ''}
+                        <button class="btn-mini del" onclick="deleteRecord('${r.id}', 'recurring')" title="Remove"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    // --- JSON BACKUP EXPORT ---
+    window.exportWorkspaceBackupJSON = function() {
+        const w = localStorage.getItem('auth_workspace') || 'malhar';
+        const payload = {
+            exportedAt: new Date().toISOString(),
+            workspace: w,
+            accounts: window.bankAccountsData,
+            friends: window.usersData,
+            transactions: window.debtData,
+            expenses: window.expenseData,
+            incomes: window.incomesData,
+            transfers: window.transfersData,
+            recurringBills: window.recurringData,
+            groups: window.groupsData,
+            groupExpenses: window.groupExpensesData,
+            settings: window.cloudSettings
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `SettleUp_Backup_${w}_${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("Full workspace backup downloaded!", "success");
+    };
 
     // --- DEBT / SPLITWISE FEATURES ---
     function renderFriendCards() {
@@ -2183,68 +2742,7 @@
     function computeSplitShares() {
         const total = parseFloat(document.getElementById('debt-amount').value) || 0;
         const participants = Array.from(window.selectedSplitMembers);
-        const shares = {};
-        if (!participants.length || total <= 0) return { valid: false, total, participants, shares, message: participants.length ? `Enter total bill amount (${participants.length} selected)` : 'Select at least 1 participant' };
-
-        if (window.splitMethod === 'equal') {
-            const base = Math.floor((total / participants.length) * 100) / 100;
-            let assigned = 0;
-            participants.forEach((p, idx) => {
-                const val = idx === participants.length - 1 ? Math.round((total - assigned) * 100) / 100 : base;
-                shares[p] = val;
-                assigned += val;
-            });
-            return { valid: true, total, participants, shares, message: `Each person pays ₹${(Math.round((total / participants.length) * 100) / 100).toLocaleString('en-IN')} (${participants.length} people)` };
-        }
-
-        if (window.splitMethod === 'exact') {
-            let sum = 0;
-            participants.forEach(p => {
-                const v = parseFloat(window.splitCustomValues[p]) || 0;
-                shares[p] = Math.round(v * 100) / 100;
-                sum += shares[p];
-            });
-            sum = Math.round(sum * 100) / 100;
-            const diff = Math.round((total - sum) * 100) / 100;
-            if (Math.abs(diff) <= 0.05) {
-                return { valid: true, total, participants, shares, message: `Exact amounts matched ✓ (₹${sum.toLocaleString('en-IN')})` };
-            }
-            const dir = diff > 0 ? `₹${diff.toLocaleString('en-IN')} remaining to assign` : `₹${Math.abs(diff).toLocaleString('en-IN')} over total bill`;
-            return { valid: false, total, participants, shares, message: dir };
-        }
-
-        if (window.splitMethod === 'percent') {
-            let pctSum = 0;
-            participants.forEach(p => {
-                const pct = parseFloat(window.splitCustomValues[p]) || 0;
-                pctSum += pct;
-                shares[p] = Math.round((total * (pct / 100)) * 100) / 100;
-            });
-            pctSum = Math.round(pctSum * 100) / 100;
-            const diffPct = Math.round((100 - pctSum) * 100) / 100;
-            if (Math.abs(diffPct) <= 0.05) {
-                return { valid: true, total, participants, shares, message: `100% allocated ✓` };
-            }
-            const dir = diffPct > 0 ? `${diffPct}% remaining (total ${pctSum}% / 100%)` : `${Math.abs(diffPct)}% over 100%`;
-            return { valid: false, total, participants, shares, message: dir };
-        }
-
-        // shares mode
-        let weightSum = 0;
-        participants.forEach(p => { weightSum += Math.max(0, parseFloat(window.splitCustomValues[p]) || 0); });
-        if (weightSum <= 0) {
-            participants.forEach(p => shares[p] = 0);
-            return { valid: false, total, participants, shares, message: 'Enter at least 1 share total' };
-        }
-        let assigned = 0;
-        participants.forEach((p, idx) => {
-            const w = Math.max(0, parseFloat(window.splitCustomValues[p]) || 0);
-            const val = idx === participants.length - 1 ? Math.round((total - assigned) * 100) / 100 : Math.round((total * (w / weightSum)) * 100) / 100;
-            shares[p] = val;
-            assigned += val;
-        });
-        const perShare = Math.round((total / weightSum) * 100) / 100;
-        return { valid: true, total, participants, shares, message: `${weightSum} total shares • 1 share = ₹${perShare.toLocaleString('en-IN')}` };
+        return window.calculateAllocationShares({ total, participants, method: window.splitMethod, valuesMap: window.splitCustomValues });
     }
 
     window.updateSplitPreview = function() {
@@ -2452,8 +2950,8 @@
         if (!amount || amount <= 0) return showToast("Nothing to pay", "info");
         const cleanAmt = Math.abs(amount);
         const w = localStorage.getItem('auth_workspace') || 'malhar';
-        const key = `upi_${w}_${person.toLowerCase()}`;
-        const savedUpi = localStorage.getItem(key);
+        const pKey = person.toLowerCase();
+        const savedUpi = (window.cloudSettings?.upiMap && window.cloudSettings.upiMap[pKey]) || localStorage.getItem(`upi_${w}_${pKey}`);
 
         const triggerUpi = (upiId) => {
             let url = `upi://pay?pn=${encodeURIComponent(person)}&am=${cleanAmt}&cu=INR&tn=${encodeURIComponent('SettleUp Payment')}`;
@@ -2468,16 +2966,454 @@
             openCustomDialog({
                 title: `Pay ${person} via UPI`,
                 message: `Amount: ₹${cleanAmt.toLocaleString('en-IN')}`,
-                fieldsHtml: `<div class="form-group"><label>UPI ID (Optional)</label><input type="text" id="dlg-upi-id" placeholder="e.g. name@okhdfcbank"></div>`,
+                fieldsHtml: `<div class="form-group"><label>UPI ID (Optional, saved to cloud)</label><input type="text" id="dlg-upi-id" placeholder="e.g. name@okhdfcbank"></div>`,
                 confirmText: 'Proceed to UPI',
                 confirmColor: 'var(--success)',
-                onConfirm: () => {
+                onConfirm: async () => {
                     const val = document.getElementById('dlg-upi-id').value.trim();
-                    if (val) localStorage.setItem(key, val);
+                    if (val) {
+                        localStorage.setItem(`upi_${w}_${pKey}`, val);
+                        const nextMap = { ...(window.cloudSettings?.upiMap || {}), [pKey]: val };
+                        window.cloudSettings.upiMap = nextMap;
+                        await saveCloudSettings({ upiMap: nextMap });
+                    }
                     triggerUpi(val);
                 }
             });
         }
+    };
+
+    window.sendWhatsAppReminder = function(person, amount) {
+        const amtStr = Math.abs(amount).toLocaleString('en-IN');
+        const msg = `Hey ${person}, friendly reminder from SettleUp Pro: your current net pending balance with me is ₹${amtStr}. Let me know once settled!`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    };
+
+    // --- GROUPS & TRIPS (SPLITWISE MULTI-MEMBER + SIMPLIFY DEBTS + MULTI-PAYER) ---
+    window.setSettleUpView = function(view) {
+        window.suView = view;
+        const isGrp = view === 'groups';
+        document.getElementById('btn-su-friends')?.classList.toggle('active', !isGrp);
+        document.getElementById('btn-su-groups')?.classList.toggle('active', isGrp);
+        document.getElementById('su-friends-pane').style.display = isGrp ? 'none' : 'block';
+        document.getElementById('su-groups-pane').style.display = isGrp ? 'block' : 'none';
+        if (localStorage.getItem('auth_role') === 'admin') {
+            document.getElementById('btn-add-friend-top').style.display = isGrp ? 'none' : 'inline-flex';
+            document.getElementById('btn-add-group-top').style.display = isGrp ? 'inline-flex' : 'none';
+        }
+        if (isGrp) { renderGroupsStrip(); renderGroupView(); }
+    };
+
+    window.openCreateGroupSheet = function() {
+        document.getElementById('grp-name').value = '';
+        window.grpCreateMembers = new Set(['ME']);
+        window.usersData.forEach(u => window.grpCreateMembers.add(u.name));
+        renderCreateGroupMemberChips();
+        openSheet('sheet-create-group');
+    };
+
+    function renderCreateGroupMemberChips() {
+        const container = document.getElementById('grp-create-members');
+        if (!container) return;
+        const all = [{ name: 'ME', label: 'Me (Admin)' }, ...window.usersData.map(u => ({ name: u.name, label: u.name }))];
+        container.innerHTML = all.map(m => {
+            const sel = window.grpCreateMembers.has(m.name);
+            return `<div class="split-member-chip ${sel ? 'selected' : ''}" onclick="toggleCreateGroupMember(${jsStr(m.name)})">
+                <i class="fa-solid ${sel ? 'fa-square-check' : 'fa-square'}"></i> ${escapeHtml(m.label)}
+            </div>`;
+        }).join('');
+    }
+
+    window.toggleCreateGroupMember = function(name) {
+        if (window.grpCreateMembers.has(name)) window.grpCreateMembers.delete(name);
+        else window.grpCreateMembers.add(name);
+        renderCreateGroupMemberChips();
+    };
+
+    window.saveNewGroup = async function() {
+        const name = document.getElementById('grp-name').value.trim();
+        const members = Array.from(window.grpCreateMembers);
+        if (!name) return showToast("Enter a group name", "error");
+        if (members.length < 2) return showToast("Select at least 2 members", "error");
+        const docRef = await addDoc(collection(db, getCol("groups")), { name, members, timestamp: Date.now() });
+        window.activeGroupId = docRef.id;
+        showToast(`Group "${name}" created!`, "success");
+        closeSheet('sheet-create-group');
+    };
+
+    function renderGroupsStrip() {
+        const strip = document.getElementById('groups-strip');
+        if (!strip) return;
+        if (!window.groupsData.length) {
+            strip.innerHTML = '';
+            return;
+        }
+        strip.innerHTML = window.groupsData.map((g, idx) => {
+            const color = AVATAR_COLORS[idx % AVATAR_COLORS.length];
+            const active = window.activeGroupId === g.id ? 'active' : '';
+            const count = (g.members || []).length;
+            return `
+                <div class="friend-pill-card ${active}" onclick="selectActiveGroup('${g.id}')">
+                    <div class="friend-avatar" style="background:${color};"><i class="fa-solid fa-people-group"></i></div>
+                    <div class="friend-meta">
+                        <div class="friend-name">${escapeHtml(g.name)}</div>
+                        <div class="friend-bal" style="color:var(--text-muted);">${count} members</div>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    window.selectActiveGroup = function(id) {
+        window.activeGroupId = id;
+        renderGroupsStrip();
+        renderGroupView();
+    };
+
+    function renderGroupView() {
+        const detailEl = document.getElementById('group-detail-container');
+        const listEl = document.getElementById('group-expenses-list');
+        if (!detailEl || !listEl) return;
+
+        if (!window.groupsData.length) {
+            detailEl.innerHTML = `<div class="empty-state"><i class="fa-solid fa-people-group"></i>Create your first Trip or Flatmate Group!<br><button class="btn-outline-pill" style="margin-top:12px;" onclick="openCreateGroupSheet()"><i class="fa-solid fa-plus"></i> Create Group</button></div>`;
+            listEl.innerHTML = '';
+            return;
+        }
+        const group = window.groupsData.find(g => g.id === window.activeGroupId) || window.groupsData[0];
+        window.activeGroupId = group.id;
+
+        const expenses = window.groupExpensesData.filter(e => e.groupId === group.id);
+        const totalSpend = expenses.filter(e => !e.isSettlement).reduce((s, e) => s + (parseFloat(e.total) || 0), 0);
+        const { net, transfers } = window.simplifyGroupDebts(group.members || [], expenses);
+        const myNet = Math.round((net['ME'] || 0) * 100) / 100;
+
+        let myBadge = `<span style="color:var(--success);">All settled in this group</span>`;
+        if (myNet > 0.5) myBadge = `<span style="color:var(--primary);">You get back ₹${myNet.toLocaleString('en-IN')}</span>`;
+        else if (myNet < -0.5) myBadge = `<span style="color:var(--danger);">You owe ₹${Math.abs(myNet).toLocaleString('en-IN')}</span>`;
+
+        const simplifiedHtml = transfers.length
+            ? transfers.map(t => {
+                const fromLabel = t.from === 'ME' ? 'Me' : t.from;
+                const toLabel = t.to === 'ME' ? 'Me' : t.to;
+                return `
+                    <div class="simplified-row">
+                        <div style="font-size:0.82rem; font-weight:700;">
+                            <span style="color:var(--danger);">${escapeHtml(fromLabel)}</span>
+                            <i class="fa-solid fa-arrow-right" style="margin:0 6px; color:var(--text-muted); font-size:0.72rem;"></i>
+                            <span style="color:var(--success);">${escapeHtml(toLabel)}</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:7px;">
+                            <span class="sensitive-num" style="font-weight:800; font-size:0.86rem;">₹${t.amount.toLocaleString('en-IN')}</span>
+                            <button class="btn-outline-pill" style="padding:4px 9px; font-size:0.7rem; color:var(--success);" onclick="settleGroupTransfer('${group.id}', ${jsStr(t.from)}, ${jsStr(t.to)}, ${t.amount})">Settle</button>
+                        </div>
+                    </div>`;
+            }).join('')
+            : `<div style="font-size:0.78rem; color:var(--success); font-weight:700; padding:6px 0;"><i class="fa-solid fa-circle-check"></i> All balances inside "${escapeHtml(group.name)}" are settled!</div>`;
+
+        detailEl.innerHTML = `
+            <div class="debt-hero">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+                    <div style="text-align:left;">
+                        <div style="font-size:0.68rem; text-transform:uppercase; color:var(--text-muted); font-weight:700;">Group Spend</div>
+                        <div class="sensitive-num" style="font-size:1.55rem; font-weight:800; color:var(--text-main);">₹${totalSpend.toLocaleString('en-IN')}</div>
+                        <div class="sensitive-num" style="font-size:0.78rem; font-weight:700; margin-top:2px;">${myBadge}</div>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn-wa" onclick="shareGroupSummaryWhatsApp('${group.id}')"><i class="fa-brands fa-whatsapp"></i> Share</button>
+                        <button class="btn-mini del" onclick="deleteGroup('${group.id}')" title="Delete Group"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+                <div style="border-top:1px solid var(--border); padding-top:10px; text-align:left;">
+                    <div style="font-size:0.7rem; text-transform:uppercase; color:var(--text-muted); font-weight:700; margin-bottom:8px;">
+                        <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary);"></i> Simplified Settlements
+                    </div>
+                    ${simplifiedHtml}
+                </div>
+            </div>`;
+
+        if (!expenses.length) {
+            listEl.innerHTML = `<div class="empty-state"><i class="fa-solid fa-receipt"></i>No expenses in ${escapeHtml(group.name)} yet. Tap + to add one.</div>`;
+            return;
+        }
+        listEl.innerHTML = expenses.map(exp => {
+            const payerEntries = Object.entries(exp.payers || {}).filter(([, v]) => v > 0);
+            const payerSummary = payerEntries.length > 1
+                ? `${payerEntries.length} payers`
+                : (payerEntries[0]?.[0] === 'ME' ? 'Me' : (payerEntries[0]?.[0] || '-'));
+            return `
+                <div class="history-item">
+                    <div class="history-info">
+                        <div class="method-icon ${exp.isSettlement ? 'icon-inc' : 'icon-debt'}">
+                            <i class="fa-solid ${exp.isSettlement ? 'fa-check-double' : 'fa-receipt'}"></i>
+                        </div>
+                        <div class="details">
+                            <span class="item-method">${escapeHtml(exp.note || 'Group Expense')}</span>
+                            <span class="item-date">Paid by ${escapeHtml(payerSummary)} &bull; ${escapeHtml(exp.dateStr || '')} &bull; ${escapeHtml((exp.method || 'equal').toUpperCase())}</span>
+                        </div>
+                    </div>
+                    <div class="item-right">
+                        <div class="item-amount sensitive-num">₹${Number(exp.total || 0).toLocaleString('en-IN')}</div>
+                        ${!exp.isSettlement ? `<button class="btn-mini" onclick="openGroupExpenseSheet('${exp.id}')" title="Edit"><i class="fa-solid fa-pen"></i></button>` : ''}
+                        <button class="btn-mini del" onclick="deleteRecord('${exp.id}', 'group_expenses')" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    window.settleGroupTransfer = function(groupId, from, to, amount) {
+        const fromLbl = from === 'ME' ? 'Me' : from;
+        const toLbl = to === 'ME' ? 'Me' : to;
+        openCustomDialog({
+            title: 'Record Group Settlement?',
+            message: `${fromLbl} paid ${toLbl} ₹${amount.toLocaleString('en-IN')}?`,
+            confirmText: 'Record Settlement',
+            confirmColor: 'var(--success)',
+            onConfirm: async () => {
+                const today = new Date();
+                await addDoc(collection(db, getCol("group_expenses")), {
+                    groupId, note: `Settlement: ${fromLbl} → ${toLbl}`, total: amount,
+                    payers: { [from]: amount }, shares: { [to]: amount },
+                    method: 'settlement', isSettlement: true,
+                    dateStr: today.toLocaleDateString('en-IN'), rawDate: today.toISOString().split('T')[0], timestamp: Date.now()
+                });
+                showToast("Settlement recorded!", "success");
+            }
+        });
+    };
+
+    window.shareGroupSummaryWhatsApp = function(groupId) {
+        const group = window.groupsData.find(g => g.id === groupId);
+        if (!group) return;
+        const expenses = window.groupExpensesData.filter(e => e.groupId === group.id);
+        const totalSpend = expenses.filter(e => !e.isSettlement).reduce((s, e) => s + (parseFloat(e.total) || 0), 0);
+        const { transfers } = window.simplifyGroupDebts(group.members || [], expenses);
+        const lines = transfers.map(t => `• ${t.from === 'ME' ? 'Malhar' : t.from} pays ${t.to === 'ME' ? 'Malhar' : t.to}: ₹${t.amount.toLocaleString('en-IN')}`);
+        const msg = `*${group.name}* — SettleUp Summary\nTotal Group Spend: ₹${totalSpend.toLocaleString('en-IN')}\n\n${lines.length ? 'Simplified Settlements:\n' + lines.join('\n') : 'All balances are settled ✓'}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    };
+
+    window.deleteGroup = function(groupId) {
+        const group = window.groupsData.find(g => g.id === groupId);
+        if (!group) return;
+        openCustomDialog({
+            title: `Delete "${group.name}"?`,
+            message: 'Permanently delete this group and all its group expenses?',
+            confirmText: 'Delete Group',
+            confirmColor: 'var(--danger)',
+            onConfirm: async () => {
+                await deleteDoc(doc(db, getCol("groups"), groupId));
+                const snap = await getDocs(query(collection(db, getCol("group_expenses")), where("groupId", "==", groupId)));
+                snap.forEach(async d => await deleteDoc(d.ref));
+                window.activeGroupId = null;
+                showToast("Group deleted", "success");
+            }
+        });
+    };
+
+    window.openGroupExpenseSheet = function(editId = null) {
+        const group = window.groupsData.find(g => g.id === window.activeGroupId);
+        if (!group) return showToast("Create a group first!", "info");
+        const members = group.members || ['ME'];
+        const todayStr = new Date().toISOString().split('T')[0];
+
+        document.getElementById('gexp-edit-id').value = editId || '';
+        const payerSelect = document.getElementById('gexp-single-payer');
+        payerSelect.innerHTML = members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m === 'ME' ? 'Me (Admin)' : m)}</option>`).join('');
+
+        if (editId) {
+            const exp = window.groupExpensesData.find(e => e.id === editId);
+            if (!exp) return;
+            document.getElementById('gexp-sheet-title').innerHTML = '<i class="fa-solid fa-pen" style="color:var(--primary);"></i> Edit Group Expense';
+            document.getElementById('gexp-amount').value = exp.total;
+            document.getElementById('gexp-note').value = exp.note || '';
+            document.getElementById('gexp-date').value = exp.rawDate || todayStr;
+            const payerKeys = Object.keys(exp.payers || {}).filter(k => (exp.payers[k] || 0) > 0);
+            window.gexpMultiPayer = payerKeys.length > 1;
+            window.gexpPayerValues = { ...(exp.payers || {}) };
+            if (!window.gexpMultiPayer && payerKeys[0]) payerSelect.value = payerKeys[0];
+            window.gexpSplitMembers = new Set(Object.keys(exp.shares || {}).filter(k => (exp.shares[k] || 0) > 0));
+            if (!window.gexpSplitMembers.size) members.forEach(m => window.gexpSplitMembers.add(m));
+            window.gexpSplitMethod = exp.method || 'equal';
+            window.gexpSplitValues = window.gexpSplitMethod === 'exact' ? { ...(exp.shares || {}) } : (exp.customInputs || {});
+        } else {
+            document.getElementById('gexp-sheet-title').innerHTML = '<i class="fa-solid fa-receipt" style="color:var(--primary);"></i> Add Group Expense';
+            document.getElementById('gexp-amount').value = '';
+            document.getElementById('gexp-note').value = '';
+            document.getElementById('gexp-date').value = todayStr;
+            window.gexpMultiPayer = false;
+            window.gexpPayerValues = {};
+            window.gexpSplitMembers = new Set(members);
+            window.gexpSplitMethod = 'equal';
+            window.gexpSplitValues = {};
+        }
+
+        syncGroupExpenseSheetUI(members);
+        openSheet('sheet-group-expense');
+    };
+
+    function syncGroupExpenseSheetUI(members) {
+        document.getElementById('btn-toggle-multipayer').classList.toggle('active', window.gexpMultiPayer);
+        document.getElementById('gexp-single-payer').style.display = window.gexpMultiPayer ? 'none' : 'block';
+        document.getElementById('gexp-multi-payers').style.display = window.gexpMultiPayer ? 'block' : 'none';
+        document.getElementById('gexp-payer-status').style.display = window.gexpMultiPayer ? 'block' : 'none';
+
+        document.getElementById('gexp-multi-payers').innerHTML = members.map(m => `
+            <div class="split-row">
+                <span class="split-row-name">${escapeHtml(m === 'ME' ? 'Me (Admin)' : m)}</span>
+                <div class="split-row-input-wrap">
+                    <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">₹</span>
+                    <input type="number" class="split-row-input" min="0" step="0.01" inputmode="decimal"
+                        value="${escapeHtml(window.gexpPayerValues[m] ?? '')}" placeholder="0"
+                        oninput="onGroupPayerInput(${jsStr(m)}, this.value)">
+                </div>
+            </div>`).join('');
+
+        document.getElementById('gexp-split-members').innerHTML = members.map(m => {
+            const sel = window.gexpSplitMembers.has(m);
+            return `<div class="split-member-chip ${sel ? 'selected' : ''}" onclick="toggleGroupSplitMember(${jsStr(m)})">
+                <i class="fa-solid ${sel ? 'fa-square-check' : 'fa-square'}"></i> ${escapeHtml(m === 'ME' ? 'Me (Admin)' : m)}
+            </div>`;
+        }).join('');
+
+        document.querySelectorAll('#gexp-method-bar .split-method-btn').forEach(b => b.classList.toggle('active', b.dataset.method === window.gexpSplitMethod));
+        renderGroupSplitRows();
+        updateGroupExpensePreviews();
+    }
+
+    window.toggleGroupMultiPayer = function() {
+        window.gexpMultiPayer = !window.gexpMultiPayer;
+        const group = window.groupsData.find(g => g.id === window.activeGroupId);
+        if (group) syncGroupExpenseSheetUI(group.members || ['ME']);
+    };
+
+    window.onGroupPayerInput = function(name, val) {
+        window.gexpPayerValues[name] = val === '' ? '' : (parseFloat(val) || 0);
+        updateGroupExpensePreviews();
+    };
+
+    window.toggleGroupSplitMember = function(name) {
+        if (window.gexpSplitMembers.has(name)) window.gexpSplitMembers.delete(name);
+        else window.gexpSplitMembers.add(name);
+        const group = window.groupsData.find(g => g.id === window.activeGroupId);
+        if (group) syncGroupExpenseSheetUI(group.members || ['ME']);
+    };
+
+    window.setGroupSplitMethod = function(method) {
+        if (window.gexpSplitMethod !== method) window.gexpSplitValues = {};
+        window.gexpSplitMethod = method;
+        const parts = Array.from(window.gexpSplitMembers);
+        const total = parseFloat(document.getElementById('gexp-amount').value) || 0;
+        if (method === 'exact' && parts.length && total > 0) {
+            const eq = Math.round((total / parts.length) * 100) / 100;
+            parts.forEach(p => window.gexpSplitValues[p] = eq);
+        } else if (method === 'percent' && parts.length) {
+            const eqPct = Math.round((100 / parts.length) * 100) / 100;
+            parts.forEach(p => window.gexpSplitValues[p] = eqPct);
+        } else if (method === 'shares') {
+            parts.forEach(p => window.gexpSplitValues[p] = 1);
+        }
+        document.querySelectorAll('#gexp-method-bar .split-method-btn').forEach(b => b.classList.toggle('active', b.dataset.method === method));
+        renderGroupSplitRows();
+        updateGroupExpensePreviews();
+    };
+
+    function renderGroupSplitRows() {
+        const container = document.getElementById('gexp-split-rows');
+        if (!container) return;
+        if (window.gexpSplitMethod === 'equal') { container.innerHTML = ''; return; }
+        const parts = Array.from(window.gexpSplitMembers);
+        const suffix = window.gexpSplitMethod === 'exact' ? '₹' : (window.gexpSplitMethod === 'percent' ? '%' : '×');
+        const step = window.gexpSplitMethod === 'shares' ? '1' : '0.01';
+        container.innerHTML = parts.map(name => `
+            <div class="split-row">
+                <span class="split-row-name">${escapeHtml(name === 'ME' ? 'Me (Admin)' : name)}</span>
+                <div class="split-row-input-wrap">
+                    <input type="number" class="split-row-input" min="0" step="${step}" inputmode="decimal"
+                        value="${escapeHtml(window.gexpSplitValues[name] ?? '')}" placeholder="0"
+                        oninput="onGroupSplitRowInput(${jsStr(name)}, this.value)">
+                    <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); width:14px;">${suffix}</span>
+                    <span class="split-row-calc" data-gexp-calc="${escapeHtml(name)}">₹0</span>
+                </div>
+            </div>`).join('');
+    }
+
+    window.onGroupSplitRowInput = function(name, val) {
+        window.gexpSplitValues[name] = val === '' ? '' : (parseFloat(val) || 0);
+        updateGroupExpensePreviews();
+    };
+
+    window.updateGroupExpensePreviews = function() {
+        const total = parseFloat(document.getElementById('gexp-amount').value) || 0;
+        if (window.gexpMultiPayer) {
+            const pStatus = document.getElementById('gexp-payer-status');
+            let pSum = 0;
+            Object.values(window.gexpPayerValues).forEach(v => pSum += parseFloat(v) || 0);
+            pSum = Math.round(pSum * 100) / 100;
+            const pDiff = Math.round((total - pSum) * 100) / 100;
+            if (pStatus) {
+                pStatus.style.color = Math.abs(pDiff) <= 0.05 && total > 0 ? 'var(--success)' : 'var(--danger)';
+                pStatus.innerText = total <= 0 ? 'Enter total bill above' : (Math.abs(pDiff) <= 0.05 ? `Paid total matched ₹${pSum.toLocaleString('en-IN')} ✓` : (pDiff > 0 ? `Payers ₹${pDiff.toLocaleString('en-IN')} short` : `Payers ₹${Math.abs(pDiff).toLocaleString('en-IN')} over`));
+            }
+        }
+        const res = window.calculateAllocationShares({
+            total, participants: Array.from(window.gexpSplitMembers), method: window.gexpSplitMethod, valuesMap: window.gexpSplitValues
+        });
+        const box = document.getElementById('gexp-split-preview');
+        if (box) {
+            box.innerText = res.message;
+            box.classList.remove('ok', 'err');
+            if (res.total > 0 && res.participants.length > 0) box.classList.add(res.valid ? 'ok' : 'err');
+        }
+        document.querySelectorAll('[data-gexp-calc]').forEach(el => {
+            const name = el.getAttribute('data-gexp-calc');
+            el.innerText = `₹${(res.shares[name] || 0).toLocaleString('en-IN')}`;
+        });
+    };
+
+    window.saveGroupExpense = async function() {
+        const group = window.groupsData.find(g => g.id === window.activeGroupId);
+        if (!group) return;
+        const editId = document.getElementById('gexp-edit-id').value;
+        const total = parseFloat(document.getElementById('gexp-amount').value);
+        const date = document.getElementById('gexp-date').value;
+        const note = document.getElementById('gexp-note').value.trim() || 'Group Expense';
+        if (!total || total <= 0 || !date) return showToast("Enter valid amount and date", "error");
+
+        let payers = {};
+        if (window.gexpMultiPayer) {
+            let pSum = 0;
+            (group.members || []).forEach(m => {
+                const v = Math.round((parseFloat(window.gexpPayerValues[m]) || 0) * 100) / 100;
+                if (v > 0) payers[m] = v;
+                pSum += v;
+            });
+            if (Math.abs(total - Math.round(pSum * 100) / 100) > 0.05) {
+                return showToast("Payer contributions must equal total bill", "error");
+            }
+        } else {
+            payers[document.getElementById('gexp-single-payer').value] = total;
+        }
+
+        const res = window.calculateAllocationShares({
+            total, participants: Array.from(window.gexpSplitMembers), method: window.gexpSplitMethod, valuesMap: window.gexpSplitValues
+        });
+        if (!res.valid) return showToast(res.message, "error");
+
+        const payload = {
+            groupId: group.id, note, total, payers, shares: res.shares,
+            method: window.gexpSplitMethod, customInputs: { ...window.gexpSplitValues },
+            isSettlement: false, dateStr: new Date(date).toLocaleDateString('en-IN'), rawDate: date
+        };
+
+        if (editId) {
+            await updateDoc(doc(db, getCol("group_expenses"), editId), payload);
+            showToast("Group expense updated!", "success");
+        } else {
+            payload.timestamp = Date.now();
+            await addDoc(collection(db, getCol("group_expenses")), payload);
+            showToast("Group expense saved!", "success");
+        }
+        closeSheet('sheet-group-expense');
     };
 
     window.renderDebtHistory = function() {
@@ -2513,11 +3449,11 @@
                 <div class="summary-grid-2">
                     <div class="stat-card">
                         <div class="stat-label" style="color:var(--primary);">People Owe You</div>
-                        <div class="stat-val" style="color:var(--primary);">₹${owedToMe.toLocaleString('en-IN')}</div>
+                        <div class="stat-val sensitive-num" style="color:var(--primary);">₹${owedToMe.toLocaleString('en-IN')}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-label" style="color:var(--danger);">You Owe Others</div>
-                        <div class="stat-val" style="color:var(--danger);">₹${iOwe.toLocaleString('en-IN')}</div>
+                        <div class="stat-val sensitive-num" style="color:var(--danger);">₹${iOwe.toLocaleString('en-IN')}</div>
                     </div>
                 </div>`;
         } else {
@@ -2530,15 +3466,18 @@
             const settleControl = (role === 'admin' && bal !== 0)
                 ? `<button class="btn-outline-pill" onclick="quickSettleFriend(${jsStr(p)}, ${bal})" style="color:var(--success); border-color:rgba(16,185,129,0.4);"><i class="fa-solid fa-check-double"></i> Mark Settled</button>`
                 : '';
+            const remindControl = (role === 'admin' && bal > 0)
+                ? `<button class="btn-wa" onclick="sendWhatsAppReminder(${jsStr(p)}, ${bal})"><i class="fa-brands fa-whatsapp"></i> Remind</button>`
+                : '';
             const upiControl = (bal < 0)
                 ? `<button class="btn-upi-pay" onclick="payViaUPI(${jsStr(p)}, ${Math.abs(bal)})"><i class="fa-solid fa-bolt"></i> Settle via UPI</button>`
                 : '';
 
-            let statusHtml = `<div style="font-size:0.74rem; color:var(--success); font-weight:700; text-transform:uppercase;">Account Settled</div><div style="font-size:1.85rem; font-weight:800; color:var(--success); margin-top:4px;">₹0</div>`;
-            if (bal > 0) statusHtml = `<div style="font-size:0.74rem; color:var(--primary); font-weight:700; text-transform:uppercase;">${escapeHtml(p)} Owes You</div><div style="font-size:1.85rem; font-weight:800; color:var(--primary); margin-top:4px;">₹${bal.toLocaleString('en-IN')}</div>`;
-            else if (bal < 0) statusHtml = `<div style="font-size:0.74rem; color:var(--danger); font-weight:700; text-transform:uppercase;">You Owe ${escapeHtml(p)}</div><div style="font-size:1.85rem; font-weight:800; color:var(--danger); margin-top:4px;">₹${Math.abs(bal).toLocaleString('en-IN')}</div>`;
+            let statusHtml = `<div style="font-size:0.74rem; color:var(--success); font-weight:700; text-transform:uppercase;">Account Settled</div><div class="sensitive-num" style="font-size:1.85rem; font-weight:800; color:var(--success); margin-top:4px;">₹0</div>`;
+            if (bal > 0) statusHtml = `<div style="font-size:0.74rem; color:var(--primary); font-weight:700; text-transform:uppercase;">${escapeHtml(p)} Owes You</div><div class="sensitive-num" style="font-size:1.85rem; font-weight:800; color:var(--primary); margin-top:4px;">₹${bal.toLocaleString('en-IN')}</div>`;
+            else if (bal < 0) statusHtml = `<div style="font-size:0.74rem; color:var(--danger); font-weight:700; text-transform:uppercase;">You Owe ${escapeHtml(p)}</div><div class="sensitive-num" style="font-size:1.85rem; font-weight:800; color:var(--danger); margin-top:4px;">₹${Math.abs(bal).toLocaleString('en-IN')}</div>`;
 
-            amountContainer.innerHTML = `<div class="debt-hero">${statusHtml}<div class="debt-hero-actions">${upiControl}${settleControl}${shareControls}</div></div>`;
+            amountContainer.innerHTML = `<div class="debt-hero">${statusHtml}<div class="debt-hero-actions">${upiControl}${remindControl}${settleControl}${shareControls}</div></div>`;
         }
 
         if (!filteredData.length) {
@@ -2566,7 +3505,7 @@
                         </div>
                     </div>
                     <div class="item-right">
-                        <div class="item-amount ${isGiven ? 'amount-given' : 'amount-received'}">${isGiven ? '+' : '-'} ₹${item.amount.toLocaleString('en-IN')}</div>
+                        <div class="item-amount sensitive-num ${isGiven ? 'amount-given' : 'amount-received'}">${isGiven ? '+' : '-'} ₹${item.amount.toLocaleString('en-IN')}</div>
                         ${editBtn}
                         ${delBtn}
                     </div>
