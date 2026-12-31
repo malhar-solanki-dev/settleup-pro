@@ -1431,6 +1431,14 @@
         return w.toLowerCase() + '_' + name;
     };
 
+    window.getWorkspaceOwnerName = function() {
+        const custom = (window.cloudSettings?.ownerName || '').trim();
+        if (custom) return custom;
+        const raw = (localStorage.getItem('auth_workspace') || 'malhar').trim();
+        const clean = (raw.toLowerCase() === 'admin' ? 'malhar' : raw);
+        return clean.split(/[\s_-]+/).filter(Boolean).map(s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()).join(' ') || 'Malhar';
+    };
+
     function escapeHtml(str) {
         return String(str ?? '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
     }
@@ -1875,7 +1883,7 @@
             document.getElementById('btn-add-group-top').style.display = 'none';
             document.getElementById('friends-strip').style.display = 'none';
             document.getElementById('debt-header-title').innerText = `${guestName} • Ledger`;
-            document.getElementById('debt-header-subtitle').innerText = 'Shared balance with Admin';
+            document.getElementById('debt-header-subtitle').innerText = `Shared balance with ${getWorkspaceOwnerName()}`;
             document.getElementById('debt-skeleton').style.display = 'block';
             switchTab('debt');
         }
@@ -2909,9 +2917,11 @@
             accGroup.style.display = 'none';
             setDebtMode('single');
             document.getElementById('btnGiven').style.display = 'none';
-            document.getElementById('btnReceived').style.display = 'flex';
+            const btnRec = document.getElementById('btnReceived');
+            btnRec.style.display = 'flex';
+            btnRec.innerHTML = `<i class="fa-solid fa-paper-plane"></i> I Paid ${escapeHtml(getWorkspaceOwnerName())}`;
             document.getElementById('btn-save-debt-edit').style.display = 'none';
-            document.getElementById('debt-sheet-title').innerHTML = '<i class="fa-solid fa-handshake" style="color:var(--primary);"></i> Log Entry';
+            document.getElementById('debt-sheet-title').innerHTML = `<i class="fa-solid fa-handshake" style="color:var(--primary);"></i> Log Payment to ${escapeHtml(getWorkspaceOwnerName())}`;
             document.getElementById('debt-amount').value = '';
             document.getElementById('debt-note').value = '';
             document.getElementById('debt-date').value = todayStr;
@@ -2921,6 +2931,8 @@
 
         accGroup.style.display = 'block';
         personGroup.style.display = 'block';
+        const btnRecAdmin = document.getElementById('btnReceived');
+        if (btnRecAdmin) btnRecAdmin.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> I Got (-)';
 
         if (editId) {
             const item = window.debtData.find(x => x.id === editId);
@@ -3769,25 +3781,37 @@
                     </div>
                 </div>`;
         } else {
-            const p = role === 'guest' ? localStorage.getItem('auth_name') : adminFilter;
+            const isGuest = role === 'guest';
+            const p = isGuest ? localStorage.getItem('auth_name') : adminFilter;
+            const ownerName = getWorkspaceOwnerName();
             const bal = balances[p] || 0;
-            const shareControls = role === 'admin' ? `
+            const friendPin = !isGuest ? (window.usersData.find(u => u.name === p)?.pin || '') : '';
+            const pinBadge = (!isGuest && friendPin)
+                ? `<span class="pill-badge" style="padding:5px 10px; font-size:0.74rem;"><i class="fa-solid fa-key" style="color:var(--primary);"></i> PIN: ${escapeHtml(friendPin)}</span>`
+                : '';
+            const shareControls = !isGuest ? `
+                ${pinBadge}
                 <button class="btn-outline-pill" onclick="copyShareLink()"><i class="fa-solid fa-share-nodes" style="color:var(--primary);"></i> Share Link</button>
                 <button class="btn-outline-pill" onclick="deletePerson()" style="color:var(--danger);"><i class="fa-solid fa-user-minus"></i> Remove</button>
             ` : '';
-            const settleControl = (role === 'admin' && bal !== 0)
+            const settleControl = (!isGuest && bal !== 0)
                 ? `<button class="btn-outline-pill" onclick="quickSettleFriend(${jsStr(p)}, ${bal})" style="color:var(--success); border-color:rgba(16,185,129,0.4);"><i class="fa-solid fa-check-double"></i> Mark Settled</button>`
                 : '';
-            const remindControl = (role === 'admin' && bal > 0)
+            const remindControl = (!isGuest && bal > 0)
                 ? `<button class="btn-wa" onclick="sendWhatsAppReminder(${jsStr(p)}, ${bal})"><i class="fa-brands fa-whatsapp"></i> Remind</button>`
                 : '';
-            const upiControl = (bal < 0)
-                ? `<button class="btn-upi-pay" onclick="payViaUPI(${jsStr(p)}, ${Math.abs(bal)})"><i class="fa-solid fa-bolt"></i> Settle via UPI</button>`
-                : '';
+            const upiControl = isGuest
+                ? (bal > 0 ? `<button class="btn-upi-pay" onclick="payViaUPI(${jsStr(ownerName)}, ${Math.abs(bal)})"><i class="fa-solid fa-bolt"></i> Settle via UPI</button>` : '')
+                : (bal < 0 ? `<button class="btn-upi-pay" onclick="payViaUPI(${jsStr(p)}, ${Math.abs(bal)})"><i class="fa-solid fa-bolt"></i> Settle via UPI</button>` : '');
 
             let statusHtml = `<div style="font-size:0.74rem; color:var(--success); font-weight:700; text-transform:uppercase;">Account Settled</div><div class="sensitive-num" style="font-size:1.85rem; font-weight:800; color:var(--success); margin-top:4px;">₹0</div>`;
-            if (bal > 0) statusHtml = `<div style="font-size:0.74rem; color:var(--primary); font-weight:700; text-transform:uppercase;">${escapeHtml(p)} Owes You</div><div class="sensitive-num" style="font-size:1.85rem; font-weight:800; color:var(--primary); margin-top:4px;">₹${bal.toLocaleString('en-IN')}</div>`;
-            else if (bal < 0) statusHtml = `<div style="font-size:0.74rem; color:var(--danger); font-weight:700; text-transform:uppercase;">You Owe ${escapeHtml(p)}</div><div class="sensitive-num" style="font-size:1.85rem; font-weight:800; color:var(--danger); margin-top:4px;">₹${Math.abs(bal).toLocaleString('en-IN')}</div>`;
+            if (isGuest) {
+                if (bal > 0) statusHtml = `<div style="font-size:0.74rem; color:var(--danger); font-weight:700; text-transform:uppercase;">You Owe ${escapeHtml(ownerName)}</div><div class="sensitive-num" style="font-size:1.85rem; font-weight:800; color:var(--danger); margin-top:4px;">₹${bal.toLocaleString('en-IN')}</div>`;
+                else if (bal < 0) statusHtml = `<div style="font-size:0.74rem; color:var(--success); font-weight:700; text-transform:uppercase;">${escapeHtml(ownerName)} Owes You</div><div class="sensitive-num" style="font-size:1.85rem; font-weight:800; color:var(--success); margin-top:4px;">₹${Math.abs(bal).toLocaleString('en-IN')}</div>`;
+            } else {
+                if (bal > 0) statusHtml = `<div style="font-size:0.74rem; color:var(--primary); font-weight:700; text-transform:uppercase;">${escapeHtml(p)} Owes You</div><div class="sensitive-num" style="font-size:1.85rem; font-weight:800; color:var(--primary); margin-top:4px;">₹${bal.toLocaleString('en-IN')}</div>`;
+                else if (bal < 0) statusHtml = `<div style="font-size:0.74rem; color:var(--danger); font-weight:700; text-transform:uppercase;">You Owe ${escapeHtml(p)}</div><div class="sensitive-num" style="font-size:1.85rem; font-weight:800; color:var(--danger); margin-top:4px;">₹${Math.abs(bal).toLocaleString('en-IN')}</div>`;
+            }
 
             amountContainer.innerHTML = `<div class="debt-hero">${statusHtml}<div class="debt-hero-actions">${upiControl}${remindControl}${settleControl}${shareControls}</div></div>`;
         }
@@ -3797,12 +3821,21 @@
             return;
         }
 
+        const guestOwner = role === 'guest' ? getWorkspaceOwnerName() : '';
         container.innerHTML = '';
         filteredData.forEach(item => {
             const isGiven = item.type === 'given';
             const showName = (role === 'admin' && adminFilter === 'ALL') ? `<span class="item-person">${escapeHtml(item.person)}</span>` : '';
-            const titleText = item.note ? escapeHtml(item.note) : (isGiven ? 'You Gave' : 'You Got');
-            const subLabel = `${isGiven ? 'Gave' : 'Got'} &bull; ${escapeHtml(item.dateStr || '')} &bull; ${escapeHtml(item.account || 'Cash')}`;
+            const titleText = item.note
+                ? escapeHtml(item.note)
+                : (role === 'guest'
+                    ? (isGiven ? `${escapeHtml(guestOwner)} Paid` : `You Paid ${escapeHtml(guestOwner)}`)
+                    : (isGiven ? 'You Gave' : 'You Got'));
+            const subLabel = role === 'guest'
+                ? `${isGiven ? `${escapeHtml(guestOwner)} Gave` : 'You Paid'} &bull; ${escapeHtml(item.dateStr || '')}`
+                : `${isGiven ? 'Gave' : 'Got'} &bull; ${escapeHtml(item.dateStr || '')} &bull; ${escapeHtml(item.account || 'Cash')}`;
+            const amtClass = role === 'guest' ? (isGiven ? 'amount-expense' : 'amount-received') : (isGiven ? 'amount-given' : 'amount-received');
+            const amtSign = role === 'guest' ? (isGiven ? '+' : '-') : (isGiven ? '+' : '-');
             const editBtn = role === 'admin' ? `<button class="btn-mini" onclick="openDebtSheet('${item.id}')" title="Edit"><i class="fa-solid fa-pen"></i></button>` : '';
             const delBtn = role === 'admin' ? `<button class="btn-mini del" onclick="deleteRecord('${item.id}', 'transactions')" title="Delete"><i class="fa-solid fa-trash"></i></button>` : '';
 
@@ -3817,7 +3850,7 @@
                         </div>
                     </div>
                     <div class="item-right">
-                        <div class="item-amount sensitive-num ${isGiven ? 'amount-given' : 'amount-received'}">${isGiven ? '+' : '-'} ₹${item.amount.toLocaleString('en-IN')}</div>
+                        <div class="item-amount sensitive-num ${amtClass}">${amtSign} ₹${item.amount.toLocaleString('en-IN')}</div>
                         ${editBtn}
                         ${delBtn}
                     </div>
@@ -3835,21 +3868,32 @@
         else if (adminFilter !== 'ALL') exportData = exportData.filter(d => d.person === adminFilter);
         if (!exportData.length) return showToast("No data to export.", "error");
 
-        const isSingle = role === 'guest' || adminFilter !== 'ALL';
+        const isGuest = role === 'guest';
+        const isSingle = isGuest || adminFilter !== 'ALL';
+        const ownerName = getWorkspaceOwnerName();
         const { jsPDF } = window.jspdf;
         const docPdf = new jsPDF();
         docPdf.setFontSize(20); docPdf.setTextColor(17, 24, 39);
-        docPdf.text(isSingle ? `${exportData[0].person}'s Debt Report` : "Global Debt Report", 14, 22);
+        docPdf.text(isGuest ? `${exportData[0].person} & ${ownerName} - Ledger` : (isSingle ? `${exportData[0].person}'s Debt Report` : "Global Debt Report"), 14, 22);
 
         let total = 0; exportData.forEach(d => total += (d.type === 'given' ? d.amount : -d.amount));
         docPdf.setFontSize(12);
-        docPdf.setTextColor(total < 0 ? 239 : 79, total < 0 ? 68 : 70, total < 0 ? 68 : 229);
-        docPdf.text(total < 0 ? `Total You Owe: Rs. ${Math.abs(total).toLocaleString('en-IN')}` : `Total Owed to You: Rs. ${total.toLocaleString('en-IN')}`, 14, 30);
+        if (isGuest) {
+            docPdf.setTextColor(total > 0 ? 239 : 16, total > 0 ? 68 : 185, total > 0 ? 68 : 129);
+            docPdf.text(total > 0 ? `You Owe ${ownerName}: Rs. ${total.toLocaleString('en-IN')}` : `${ownerName} Owes You: Rs. ${Math.abs(total).toLocaleString('en-IN')}`, 14, 30);
+        } else {
+            docPdf.setTextColor(total < 0 ? 239 : 79, total < 0 ? 68 : 70, total < 0 ? 68 : 229);
+            docPdf.text(total < 0 ? `Total You Owe: Rs. ${Math.abs(total).toLocaleString('en-IN')}` : `Total Owed to You: Rs. ${total.toLocaleString('en-IN')}`, 14, 30);
+        }
 
-        const cols = isSingle ? ["Date", "Note", "Type", "Account", "Amount (Rs)"] : ["Date", "Person", "Note", "Type", "Account", "Amount (Rs)"];
-        const rows = exportData.map(r => isSingle
-            ? [r.rawDate || r.dateStr, r.note || '-', r.type === 'given' ? 'Given (+)' : 'Received (-)', r.account || 'Cash', r.amount.toLocaleString('en-IN')]
-            : [r.rawDate || r.dateStr, r.person, r.note || '-', r.type === 'given' ? 'Given (+)' : 'Received (-)', r.account || 'Cash', r.amount.toLocaleString('en-IN')]);
+        const cols = isGuest
+            ? ["Date", "Note", "Action", "Amount (Rs)"]
+            : (isSingle ? ["Date", "Note", "Type", "Account", "Amount (Rs)"] : ["Date", "Person", "Note", "Type", "Account", "Amount (Rs)"]);
+        const rows = exportData.map(r => isGuest
+            ? [r.rawDate || r.dateStr, r.note || '-', r.type === 'given' ? `${ownerName} Paid` : `You Paid ${ownerName}`, r.amount.toLocaleString('en-IN')]
+            : (isSingle
+                ? [r.rawDate || r.dateStr, r.note || '-', r.type === 'given' ? 'Given (+)' : 'Received (-)', r.account || 'Cash', r.amount.toLocaleString('en-IN')]
+                : [r.rawDate || r.dateStr, r.person, r.note || '-', r.type === 'given' ? 'Given (+)' : 'Received (-)', r.account || 'Cash', r.amount.toLocaleString('en-IN')]));
 
         docPdf.autoTable({ startY: 38, head: [cols], body: rows, theme: 'striped', headStyles: { fillColor: [79, 70, 229] } });
         docPdf.save("SettleUp_Debt_Report.pdf");
